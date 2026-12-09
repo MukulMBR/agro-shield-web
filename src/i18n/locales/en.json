@@ -1,0 +1,193 @@
+{
+  "topbar": {
+    "trust": "100% Original CIB&RC Products • Cash / UPI on Delivery • 2–4 Hr Dispatch in Nandaluru & Rajampet"
+  },
+  "nav": {
+    "home": "Home",
+    "catalog": "Products",
+    "calculator": "Dosage Calc",
+    "map": "Delivery Zones",
+    "cart": "Cart",
+    "advisory": "Crop Help",
+    "desktopView": "Desktop Mode",
+    "mobileView": "Mobile Mode",
+    "autoView": "Auto View"
+  },
+  "hero": {
+    "badge": "NANDALURU & RAJAMPET'S TRUSTED AGRO STORE",
+    "title": "Genuine Crop Protection Delivered to Your Farm.",
+    "subtitle": "Batch-verified insecticides, fungicides, herbicides, and micronutrients for Mango, Banana, Citrus, Paddy & Chilli growers across Nandaluru, Adapur, Rajampet & Kodur.",
+    "ctaExplore": "Shop Crop Protection",
+    "ctaCalc": "Spray Tank Calculator",
+    "ctaWhatsapp": "Send Leaf Photo on WhatsApp",
+    "scrollHint": "4-step crop protection guide — scroll or click a step",
+    "guideTitle": "4-Step Farm Protection Guide",
+    "trust1": "100% Original Batch & GST Bill",
+    "trust2": "Same-Day Village COD / UPI",
+    "trust3": "Free WhatsApp Crop Advice",
+    "stage1Title": "01 / SPOT PESTS EARLY",
+    "stage1Desc": "Identify Mango Hopper, Chilli Thrips, Citrus Leaf Miner, or Paddy Stem Borer before yield drops.",
+    "stage2Title": "02 / PICK VERIFIED FORMULATION",
+    "stage2Desc": "Choose genuine CIB&RC-approved molecules tailored to your exact crop stage and pest attack.",
+    "stage3Title": "03 / MEASURE EXACT TANK DOSE",
+    "stage3Desc": "No cap guesswork: calculate exact ml or grams for 15L/16L pumps or 200L orchard drums.",
+    "stage4Title": "04 / VILLAGE DELIVERY & HARVEST",
+    "stage4Desc": "Dispatched fresh with batch billing and Cash/UPI on village delivery."
+  },
+  "crops": {
+    "title": "Shop by Your Crop",
+    "subtitle": "Tap a crop grown in YSR Kadapa & Annamayya district to filter recommended sprays",
+    "all": "Show All Crops",
+    "season": "Active Window",
+    "keyPests": "Major Threats"
+  },
+  "catalog": {
+    "title": "Crop Protection Store",
+    "subtitle": "100% Genuine Batch-Verified Formulations • Farmer Discounted Prices",
+    "searchPlaceholder": "Search crop, pest, or chemical (e.g. Thrips, Mango)...",
+    "allCategories": "All Products",
+    "insecticide": "Insecticides",
+    "fungicide": "Fungicides",
+    "herbicide": "Herbicides",
+    "bio": "Bio & Nutrition",
+    "dosage": "Recommended Dose",
+    "phi": "Harvest Wait (PHI)",
+    "day": "day",
+    "days": "days",
+    "addToCart": "Add to Cart",
+    "calcDose": "Calc Dose",
+    "cibrcVerified": "CIB&RC Verified",
+    "saveTag": "Save",
+    "outOfStock": "Out of Stock",
+    "unavailable": "Currently Out of Stock",
+    "toxicity": {
+      "green": "Slightly Toxic (Green)",
+      "blue": "Moderately Toxic (Blue)",
+      "yellow": "Highly Toxic (Yellow)",
+      "red": "Extremely Toxic (Red)"
+    },
+    "mrp": "MRP",
+    "noResults": "No products match this filter. Try clearing the crop or search box."
+  },
+  "calculator": {
+    "eyebrow": "PRECISION SPRAY CALCULATOR",
+    "title": "Smart Spray Tank Dosage Calculator",
+    "subtitle": "Guide calculation assuming ~200L/acre water volume. Always verify exact crop/pest dose on the physical bottle leaflet before spraying.",
+    "selectProduct": "Choose Formulation",
+    "modeAcres": "By Acres",
+    "modeTanks": "By Sprayer Tanks",
+    "acresLabel": "Farm Area (Acres)",
+    "tanksLabel": "Number of Tanks",
+    "tankSizeLabel": "Sprayer Tank Capacity",
+    "tank15": "15L Knapsack",
+    "tank16": "16L Battery Pump",
+    "tank20": "20L Power Sprayer",
+    "tank200": "200L Orchard Barrel",
+    "resultPerTank": "Dose Per Tank",
+    "perTankSub": "per {{size}}L tank",
+    "resultTotalChem": "Total Chemical Needed",
+    "tanksTotalSub": "{{count}} tanks ({{water}}L water)",
+    "resultTotalWater": "Total Spray Water",
+    "resultPacks": "Recommended Shop Pack",
+    "addRecommended": "Add Recommended Pack to Cart",
+    "safetyReminder": "Wear mask, gloves & full sleeves. Do not spray against strong wind. Emergency poisoning: call 108 immediately with the pack & label."
+  },
+  "map": {
+    "title": "Delivery Zones & Dispatch Estimator",
+    "subtitle": "Regional Village Dispatch & Counter Pickup • Cash / UPI on Delivery",
+    "openGoogleMaps": "Check Zone Coverage",
+    "checkVillage": "Check Delivery Zone for Your Village / Town",
+    "selectVillage": "Choose nearby village / town...",
+    "zoneMatch": "Eligible Delivery Zone",
+    "etaLabel": "Expected Dispatch",
+    "feeLabel": "Delivery Charge",
+    "freeAboveText": "Free COD above ₹{{amount}}",
+    "zonesTitle": "Local Delivery Coverage Rings"
+  },
+  "advisory": {
+    "title": "Free WhatsApp Crop-Photo Advice",
+    "subtitle": "Unsure which pesticide to spray? Pick your crop & symptom and send a leaf photo directly on WhatsApp.",
+    "cropLabel": "Affected Crop",
+    "symptomLabel": "Observed Problem / Symptom",
+    "symptoms": {
+      "curl": "Leaf curling / sticky honeydew (Thrips/Hopper)",
+      "spots": "Black/brown spots or powdery white coating",
+      "borer": "Holes in stem, fruit, or dead heart",
+      "drop": "Heavy flower or young fruit dropping",
+      "weeds": "Heavy weed growth in field"
+    },
+    "acresInput": "Approximate Acres",
+    "sendBtn": "Send Photo on WhatsApp"
+  },
+  "cart": {
+    "title": "Your Agro Order Cart",
+    "empty": "Your cart is empty. Add products from the store or spray dosage calculator.",
+    "fulfillment": "Delivery Method",
+    "cod": "Cash / UPI on Village Delivery",
+    "pickup": "Counter Self-Pickup",
+    "farmerName": "Farmer Name",
+    "farmerPhone": "Mobile Number",
+    "village": "Village / Landmark",
+    "validationWarn": "Tip: Enter your name & 10-digit mobile number for faster dispatch.",
+    "subtotal": "Items Total",
+    "delivery": "Delivery",
+    "freeLabel": "FREE",
+    "total": "Payable Total",
+    "checkoutWhatsapp": "Confirm Order on WhatsApp",
+    "complianceNote": "Valid batch no. & printed GST/retail bill included with every order."
+  },
+  "footer": {
+    "licenseLabel": "AP State Agro Retail License",
+    "verifiedNotice": "Safety Notice: Keep pesticides locked away from children & cattle. Read CIB&RC leaflet before use."
+  },
+  "voice": {
+    "micTitle": "Speak crop or pest name (Voice Search)",
+    "listening": "Listening...",
+    "readDose": "Listen to Dose"
+  },
+  "weather": {
+    "eyebrow": "REGIONAL LIVE SPRAY WEATHER",
+    "title": "Is It Safe to Spray Right Now?",
+    "loading": "Checking regional wind & rain conditions...",
+    "temp": "Temperature",
+    "wind": "Wind Speed",
+    "humidity": "Humidity & ΔT",
+    "rainRisk": "Next 4h Rain",
+    "verdict": {
+      "good": "SAFE TO SPRAY NOW",
+      "caution": "CAUTION — HOLD SPRAY",
+      "unsuitable": "DO NOT SPRAY NOW"
+    },
+    "reasons": {
+      "optimal": "Ideal wind (3–15 km/h), balanced ΔT (2–10°C) & zero imminent rain — chemical absorption will be strong.",
+      "marginal": "Borderline wind, low humidity, or shower chance — hold spraying until conditions stabilize.",
+      "deltaTLow": "Very high humidity (ΔT below 2°C) — droplets dry very slowly and may run off leaves.",
+      "deltaTHigh": "Hot, dry air (ΔT above 10°C) — rapid evaporation reduces spray absorption.",
+      "rainRisk": "High rain chance ahead — do not spray as rain risks chemical washout.",
+      "highWind": "Wind speed > 20 km/h — heavy spray drift risk. Do not spray.",
+      "highTemp": "Temperature > 34°C — leaf scorching & rapid droplet evaporation risk. Do not spray."
+    }
+  },
+  "tankMix": {
+    "eyebrow": "TANK-MIX COMPATIBILITY CHECK",
+    "title": "Can You Mix Two Sprays in One Tank?",
+    "subtitle": "Prevent nozzle clogging, curdling, or leaf burn before pouring into your pump.",
+    "productA": "First Spray",
+    "productB": "Second Spray",
+    "notes": {
+      "sameProduct": "Select two different products to check mixing compatibility.",
+      "copperSulphur": "DO NOT MIX: Copper Oxychloride + Sulphur can cause severe phytotoxicity and nozzle sludge.",
+      "copperAlkaline": "DO NOT MIX: Copper fungicides should not be mixed directly with calcium/chelated micronutrients or EC herbicides.",
+      "herbicideSeparate": "DO NOT MIX: Pre-emergence herbicides (WeedLock) must always be sprayed alone on moist soil with a flat-fan nozzle.",
+      "sulphurOil": "CAUTION (Hot Sun Burn Risk): Mixing Sulphur with Neem Oil in warm weather can scorch leaves. Spray 5–7 days apart.",
+      "notConfirmed": "Not confirmed, ask the shop before mixing two products in one tank."
+    }
+  },
+  "studio3d": {
+    "eyebrow": "INTERACTIVE 360° PACK INSPECTOR",
+    "title": "Inspect Genuine Formulations in 3D",
+    "subtitle": "Drag the bottle to spin 360° or switch formulations below to inspect pack specs before ordering.",
+    "dragHint": "Drag to Rotate 360°",
+    "spinSub": "360° Product View — Drag or Tap to Spin"
+  }
+}

@@ -1,0 +1,18 @@
+# Annapurna Agro Shield (అన్నపూర్ణ ఆగ్రో షీల్డ్)
+
+> Bilingual (Telugu & English) crop protection retail platform serving growers across Andhra Pradesh, India.
+
+## Store Overview
+- Region: Andhra Pradesh, India
+- Hours: Daily 6:30 AM – 8:30 PM IST
+- Languages: Telugu (te-IN) and English (en-IN)
+
+## Key Offerings
+- CIB&RC registered crop protection formulations (insecticides, fungicides, herbicides, botanical/micronutrient sprays) sold with batch & expiry billing.
+- Interactive Spray Tank Dosage Guide (~200L/acre baseline estimate — farmers must always verify exact crop/pest dose on the physical bottle leaflet).
+- Regional Cash/UPI request dispatch across Zone A (0–8 km), Zone B (8–20 km), and Zone C (20–38 km), plus counter pickup.
+- WhatsApp leaf/field photo inquiry support and Telugu/English crop lookup.
+
+## Safety & Regulatory Notice
+- Operated under the Insecticides Act, 1968 and Insecticides Rules, 1971.
+- Poisoning emergency in India: Call 108 immediately and take the pesticide container and leaflet to the nearest hospital.

@@ -1,0 +1,73 @@
+import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithEmailAndPassword,
+  signOut,
+  type Auth,
+} from 'firebase/auth';
+import { getFirestore, type Firestore } from 'firebase/firestore';
+import { getStorage, type FirebaseStorage } from 'firebase/storage';
+
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
+};
+
+export const ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL as string | undefined)?.trim().toLowerCase() || '';
+
+export const isFirebaseConfigured = Boolean(
+  firebaseConfig.apiKey &&
+    firebaseConfig.projectId &&
+    firebaseConfig.appId
+);
+
+let app: FirebaseApp | null = null;
+let auth: Auth | null = null;
+let db: Firestore | null = null;
+let storage: FirebaseStorage | null = null;
+
+if (isFirebaseConfigured) {
+  app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db = getFirestore(app);
+  storage = getStorage(app);
+}
+
+export { auth, db, storage };
+
+export function isAuthorizedAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  if (!ADMIN_EMAIL) return false;
+  return email.trim().toLowerCase() === ADMIN_EMAIL;
+}
+
+export async function loginAdminWithGoogle() {
+  if (!auth) throw new Error('Firebase Auth is not configured.');
+  const provider = new GoogleAuthProvider();
+  const cred = await signInWithPopup(auth, provider);
+  if (!isAuthorizedAdminEmail(cred.user.email)) {
+    await signOut(auth);
+    throw new Error(`Access denied for ${cred.user.email}. Only the registered shop owner can edit.`);
+  }
+  return cred.user;
+}
+
+export async function loginAdminWithEmail(email: string, password: string) {
+  if (!auth) throw new Error('Firebase Auth is not configured.');
+  if (!isAuthorizedAdminEmail(email)) {
+    throw new Error('Access denied. Only the registered shop owner email is permitted.');
+  }
+  const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+  return cred.user;
+}
+
+export async function logoutAdmin() {
+  if (!auth) return;
+  await signOut(auth);
+}
