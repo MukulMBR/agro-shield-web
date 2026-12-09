@@ -50,6 +50,7 @@ import {
 } from '../services/googleAssist';
 import {
   ADMIN_EMAIL,
+  ADMIN_EMAILS,
   loginAdminWithEmail,
   loginAdminWithGoogle,
   logoutAdmin,
@@ -497,11 +498,11 @@ export function AdminDrawer() {
             <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-[#F6F8F4] p-6 space-y-4">
               <div className="flex items-center gap-2 text-emerald-900 font-bold text-lg">
                 <Lock className="h-5 w-5 text-emerald-700" />
-                <span>{isTe ? 'ఒక్క అడ్మిన్ లాగిన్ మాత్రమే' : 'Single-Owner Admin Lock'}</span>
+                <span>{isTe ? 'అధీకృత అడ్మిన్ లాగిన్' : 'Authorized Admin Login'}</span>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
                 {syncMode === 'firebase'
-                  ? `Only ${ADMIN_EMAIL || 'the configured owner email'} can add, edit, delete products, upload photos, or toggle In-Stock / Out-of-Stock globally.`
+                  ? `Only authorized admins (${ADMIN_EMAILS.join(', ') || 'configured owner emails'}) can add, edit, delete products, upload photos, or toggle In-Stock / Out-of-Stock globally.`
                   : 'Firebase keys are not set in .env.local yet. You can test Add / Edit / Delete / Photo Upload / Out-of-Stock right here in Local Preview Mode, or paste Firebase config into .env.local to sync globally across all farmers.'}
               </p>
 

@@ -5,14 +5,14 @@ service cloud.firestore {
     match /products/{productId} {
       allow read: if true;
       allow write: if request.auth != null
-                   && request.auth.token.email == "mukulmotakatla7@gmail.com"
+                   && request.auth.token.email in ["mukulmotakatla7@gmail.com", "gadirajucharishma@gmail.com"]
                    && request.auth.token.email_verified == true;
     }
 
     match /settings/{docId} {
       allow read: if true;
       allow write: if request.auth != null
-                   && request.auth.token.email == "mukulmotakatla7@gmail.com"
+                   && request.auth.token.email in ["mukulmotakatla7@gmail.com", "gadirajucharishma@gmail.com"]
                    && request.auth.token.email_verified == true;
     }
   }

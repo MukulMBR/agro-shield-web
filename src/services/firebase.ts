@@ -19,7 +19,12 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
 };
 
-export const ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL as string | undefined)?.trim().toLowerCase() || '';
+const rawAdminEmails = (import.meta.env.VITE_ADMIN_EMAIL as string | undefined) || '';
+export const ADMIN_EMAILS = rawAdminEmails
+  .split(',')
+  .map((e) => e.trim().toLowerCase())
+  .filter(Boolean);
+export const ADMIN_EMAIL = ADMIN_EMAILS[0] || '';
 
 export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey &&
@@ -43,8 +48,8 @@ export { auth, db, storage };
 
 export function isAuthorizedAdminEmail(email?: string | null): boolean {
   if (!email) return false;
-  if (!ADMIN_EMAIL) return false;
-  return email.trim().toLowerCase() === ADMIN_EMAIL;
+  if (ADMIN_EMAILS.length === 0) return false;
+  return ADMIN_EMAILS.includes(email.trim().toLowerCase());
 }
 
 export async function loginAdminWithGoogle() {

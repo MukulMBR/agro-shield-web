@@ -5,7 +5,7 @@ service firebase.storage {
       allow read: if true;
       // Only the single verified store owner can upload/update/delete product photos (max 5MB images)
       allow write: if request.auth != null
-                   && request.auth.token.email == "mukulmotakatla7@gmail.com"
+                   && request.auth.token.email in ["mukulmotakatla7@gmail.com", "gadirajucharishma@gmail.com"]
                    && request.auth.token.email_verified == true
                    && request.resource.size < 5 * 1024 * 1024
                    && request.resource.contentType.matches('image/.*');
