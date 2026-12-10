@@ -5,6 +5,7 @@ import { PRODUCT_IMAGES, type AgroProduct } from '../data/products';
 import { ToxicityBadge } from './ToxicityBadge';
 import { ProductBottleSvg } from './ProductBottleSvg';
 import { useCart } from '../context/CartContext';
+import { useInventory } from '../context/InventoryContext';
 import { IMAGE_BLUR_PLACEHOLDERS, toWebpUrl } from '../data/imagePlaceholders';
 import { formatExpiryDate, getSellFirstBatch, hasVerifiedCibrcRegistration, isPackInStock } from '../utils/batchExpiry';
 import { speakCropText } from '../utils/speech';
@@ -23,6 +24,7 @@ export function ProductCard({
   const { t, i18n } = useTranslation();
   const isTe = i18n.language === 'te';
   const { addItem } = useCart();
+  const { isAdmin, setIsAdminOpen } = useInventory();
 
   const [packIdx, setPackIdx] = useState(() => {
     const firstAvailable = product.packs.findIndex((p) => isPackInStock(p));
@@ -250,40 +252,50 @@ export function ProductCard({
               <Calculator className="h-4 w-4" />
             </button>
 
-            <button
-              type="button"
-              aria-disabled={packOutOfStock}
-              onClick={(e) => {
-                if (packOutOfStock) {
-                  triggerShake();
-                  return;
-                }
-                handleAdd(e);
-              }}
-              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition ${
-                shaking ? 'animate-nudge' : ''
-              } ${
-                packOutOfStock
-                  ? 'cursor-not-allowed bg-slate-200 text-slate-500'
-                  : justAdded
-                  ? 'bg-emerald-700 text-white active:scale-95 btn-sheen'
-                  : 'bg-[#EA580C] text-white hover:bg-[#C2410C] active:scale-95 btn-sheen'
-              }`}
-            >
-              {packOutOfStock ? (
-                <span>{t('catalog.outOfStock')}</span>
-              ) : justAdded ? (
-                <>
-                  <Check className="h-4 w-4" />
-                  <span>{isTe ? 'జోడించబడింది' : 'Added'}</span>
-                </>
-              ) : (
-                <>
-                  <Plus className="h-4 w-4" />
-                  <span>{t('catalog.addToCart')}</span>
-                </>
-              )}
-            </button>
+            {isAdmin ? (
+              <button
+                type="button"
+                onClick={() => setIsAdminOpen(true)}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#1B4332] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-900 cursor-pointer"
+              >
+                <span>{isTe ? 'స్టాక్ మార్చండి' : 'Manage Stock'}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                aria-disabled={packOutOfStock}
+                onClick={(e) => {
+                  if (packOutOfStock) {
+                    triggerShake();
+                    return;
+                  }
+                  handleAdd(e);
+                }}
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition ${
+                  shaking ? 'animate-nudge' : ''
+                } ${
+                  packOutOfStock
+                    ? 'cursor-not-allowed bg-slate-200 text-slate-500'
+                    : justAdded
+                    ? 'bg-emerald-700 text-white active:scale-95 btn-sheen'
+                    : 'bg-[#EA580C] text-white hover:bg-[#C2410C] active:scale-95 btn-sheen'
+                }`}
+              >
+                {packOutOfStock ? (
+                  <span>{t('catalog.outOfStock')}</span>
+                ) : justAdded ? (
+                  <>
+                    <Check className="h-4 w-4" />
+                    <span>{isTe ? 'జోడించబడింది' : 'Added'}</span>
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4" />
+                    <span>{t('catalog.addToCart')}</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </div>
       </div>

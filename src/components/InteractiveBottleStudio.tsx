@@ -105,7 +105,7 @@ export function InteractiveBottleStudio({
 }) {
   const { t, i18n } = useTranslation();
   const isTe = i18n.language === 'te';
-  const { activeProducts: products } = useInventory();
+  const { activeProducts: products, isAdmin } = useInventory();
   const { addItem } = useCart();
 
   const [activeId, setActiveId] = useState(products[0]?.id || 'imi-178');
@@ -278,34 +278,36 @@ export function InteractiveBottleStudio({
               </div>
 
               <div className="flex flex-wrap gap-2 pt-1">
-                <button
-                  type="button"
-                  disabled={!packInStock}
-                  onClick={handleAdd}
-                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer ${
-                    !packInStock
-                      ? 'cursor-not-allowed bg-slate-300 text-slate-600'
-                      : justAdded
-                      ? 'bg-emerald-700'
-                      : 'bg-[#EA580C] hover:bg-[#C2410C]'
-                  }`}
-                >
-                  {!packInStock ? (
-                    <span>{t('catalog.outOfStock')}</span>
-                  ) : justAdded ? (
-                    <>
-                      <Check className="h-4 w-4" />
-                      <span>{isTe ? 'జోడించబడింది!' : 'Added!'}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="h-4 w-4" />
-                      <span>
-                        {t('catalog.addToCart')} ({selectedPack.sizeLabel})
-                      </span>
-                    </>
-                  )}
-                </button>
+                {!isAdmin && (
+                  <button
+                    type="button"
+                    disabled={!packInStock}
+                    onClick={handleAdd}
+                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer ${
+                      !packInStock
+                        ? 'cursor-not-allowed bg-slate-300 text-slate-600'
+                        : justAdded
+                        ? 'bg-emerald-700'
+                        : 'bg-[#EA580C] hover:bg-[#C2410C]'
+                    }`}
+                  >
+                    {!packInStock ? (
+                      <span>{t('catalog.outOfStock')}</span>
+                    ) : justAdded ? (
+                      <>
+                        <Check className="h-4 w-4" />
+                        <span>{isTe ? 'జోడించబడింది!' : 'Added!'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="h-4 w-4" />
+                        <span>
+                          {t('catalog.addToCart')} ({selectedPack.sizeLabel})
+                        </span>
+                      </>
+                    )}
+                  </button>
+                )}
 
                 <button
                   type="button"

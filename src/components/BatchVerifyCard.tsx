@@ -52,7 +52,7 @@ export function lookupProductBatch(
 export function BatchVerifyCard() {
   const { i18n } = useTranslation();
   const isTe = i18n.language === 'te';
-  const { activeProducts: products } = useInventory();
+  const { activeProducts: products, isAdmin } = useInventory();
   const { addItem } = useCart();
   const batchInputId = useId();
 
@@ -168,18 +168,20 @@ export function BatchVerifyCard() {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={(e) => {
-                  addItem(match.product!, match.pack!, 1, e.currentTarget);
-                  setAddedPack(true);
-                  setTimeout(() => setAddedPack(false), 1400);
-                }}
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#EA580C] px-4 py-2 text-xs font-extrabold text-white shadow-xs hover:bg-[#C2410C] cursor-pointer"
-              >
-                <Plus className="h-4 w-4" />
-                <span>{addedPack ? (isTe ? 'జోడించబడింది' : 'Added') : isTe ? 'బ్యాగ్‌లో వేయండి' : 'Add Pack'}</span>
-              </button>
+              {!isAdmin && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    addItem(match.product!, match.pack!, 1, e.currentTarget);
+                    setAddedPack(true);
+                    setTimeout(() => setAddedPack(false), 1400);
+                  }}
+                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#EA580C] px-4 py-2 text-xs font-extrabold text-white shadow-xs hover:bg-[#C2410C] cursor-pointer"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>{addedPack ? (isTe ? 'జోడించబడింది' : 'Added') : isTe ? 'బ్యాగ్‌లో వేయండి' : 'Add Pack'}</span>
+                </button>
+              )}
             </div>
           ) : match.status === 'expired' && match.product && match.batch ? (
             <div className="flex items-start gap-2.5 rounded-2xl border border-rose-300 bg-rose-50 p-4 text-xs text-rose-900">

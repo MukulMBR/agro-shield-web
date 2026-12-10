@@ -1,11 +1,18 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { PRODUCT_IMAGES, type AgroProduct, type PackOption } from '../data/products';
 import { useInventory } from './InventoryContext';
+import { useCustomer } from './CustomerContext';
+import { db, isFirebaseConfigured } from '../services/firebase';
 import type { CartOrderLine } from '../utils/agroCalc';
 import { getIndiaTodayYmd, isPackInStock } from '../utils/batchExpiry';
 import { CartFlyOverlay, type FlyBallPayload } from '../components/CartFlyOverlay';
 
-const CART_STORAGE_KEY = 'agro_shield_cart_v1';
+interface StoredCartTuple {
+  productId: string;
+  sizeLabel: string;
+  quantity: number;
+}
 
 export function filterActiveCartLines(
   lines: CartOrderLine[],
@@ -43,26 +50,15 @@ interface CartContextValue {
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const { products } = useInventory();
+  const { products, isAdmin } = useInventory();
+  const { customerUser } = useCustomer();
 
-  const [items, setItems] = useState<CartOrderLine[]>(() => {
-    if (typeof window === 'undefined') return [];
-    try {
-      const raw = localStorage.getItem(CART_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as CartOrderLine[];
-        if (Array.isArray(parsed)) {
-          return filterActiveCartLines(parsed, products, getIndiaTodayYmd());
-        }
-      }
-    } catch {
-      // Ignore invalid saved cart JSON
-    }
-    return [];
-  });
+  const [items, setItems] = useState<CartOrderLine[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [flyBalls, setFlyBalls] = useState<FlyBallPayload[]>([]);
   const ballIdRef = useRef(0);
+  const activeUid = customerUser?.uid ?? null;
+  const loadedUidRef = useRef<string | null>(null);
 
   const handleBallDone = useCallback((id: number) => {
     setFlyBalls((prev) => prev.filter((b) => b.id !== id));
@@ -81,7 +77,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const startY = sRect.top + sRect.height / 2;
       const imgUrl = product.imageUrl || PRODUCT_IMAGES[product.id];
 
-      // Run next frame so newly mounted mobile bottom Cart pill is measurable
       requestAnimationFrame(() => {
         const targets = Array.from(
           document.querySelectorAll<HTMLElement>('[data-cart-target="true"]')
@@ -94,7 +89,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
         const endX = tRect
           ? tRect.width > 200
-            ? tRect.left + 32 // Mobile bottom cart bar's bag icon side
+            ? tRect.left + 32
             : tRect.left + tRect.width / 2
           : window.innerWidth < 900
           ? window.innerWidth / 2
@@ -113,13 +108,74 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  // Isolate cart strictly per authenticated UID: clear on logout / account switch & hydrate from customer's Firestore cart
   useEffect(() => {
-    const onUnlock = () => setIsCartOpen(true);
+    // Wipe legacy unscoped localStorage cart so accounts never bleed into each other
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem('agro_shield_cart_v1');
+      } catch {
+        // Ignore storage access errors
+      }
+    }
+
+    let cancelled = false;
+    loadedUidRef.current = null;
+
+    if (!activeUid || isAdmin) {
+      setItems([]);
+      setIsCartOpen(false);
+      loadedUidRef.current = activeUid;
+      return;
+    }
+
+    // Clear previous user's items immediately before async load
+    setItems([]);
+
+    const hydrateUidCart = async () => {
+      if (isFirebaseConfigured && db) {
+        try {
+          const snap = await getDoc(doc(db, 'customers', activeUid));
+          if (cancelled) return;
+          if (snap.exists()) {
+            const rawList = (snap.data() as { cartItems?: StoredCartTuple[] }).cartItems;
+            if (Array.isArray(rawList)) {
+              const restored: CartOrderLine[] = [];
+              for (const row of rawList) {
+                const prod = products.find((p) => p.id === row.productId);
+                const pk = prod?.packs.find((p) => p.sizeLabel === row.sizeLabel);
+                if (prod && pk && row.quantity > 0) {
+                  restored.push({ product: prod, pack: pk, quantity: Math.min(100, row.quantity) });
+                }
+              }
+              setItems(filterActiveCartLines(restored, products, getIndiaTodayYmd()));
+            }
+          }
+        } catch {
+          // Ignore transient offline read
+        }
+      }
+      if (!cancelled) {
+        loadedUidRef.current = activeUid;
+      }
+    };
+
+    void hydrateUidCart();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeUid, isAdmin, products]);
+
+  // Listen to Cart unlock after Login Please modal
+  useEffect(() => {
+    const onUnlock = () => {
+      if (!isAdmin) setIsCartOpen(true);
+    };
     window.addEventListener('agro:cart-unlocked', onUnlock);
     return () => window.removeEventListener('agro:cart-unlocked', onUnlock);
-  }, []);
+  }, [isAdmin]);
 
-  // Immediately strip any withdrawn or batch-expired product from saved or active cart
+  // Strip withdrawn or batch-expired items automatically
   useEffect(() => {
     const today = getIndiaTodayYmd();
     setItems((prev) => {
@@ -128,48 +184,34 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     });
   }, [products]);
 
+  // Persist user's cart strictly under their own Firestore profile (`customers/{uid}.cartItems`)
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      const safe = filterActiveCartLines(items, products, getIndiaTodayYmd());
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(safe));
-    } catch {
-      // Ignore storage quota issues
-    }
-  }, [items, products]);
+    if (!activeUid || isAdmin || loadedUidRef.current !== activeUid) return;
+    if (!isFirebaseConfigured || !db) return;
+
+    const compact: StoredCartTuple[] = items.map((line) => ({
+      productId: line.product.id,
+      sizeLabel: line.pack.sizeLabel,
+      quantity: Math.min(100, Math.max(1, line.quantity)),
+    }));
+    void setDoc(doc(db, 'customers', activeUid), { cartItems: compact }, { merge: true }).catch(
+      () => {
+        // Ignore transient offline save error
+      }
+    );
+  }, [items, activeUid, isAdmin]);
 
   const visibleItems = useMemo(
-    () => filterActiveCartLines(items, products, getIndiaTodayYmd()),
-    [items, products]
+    () => (isAdmin ? [] : filterActiveCartLines(items, products, getIndiaTodayYmd())),
+    [items, products, isAdmin]
   );
 
   const recheckCart = (): number => {
     const today = getIndiaTodayYmd();
-    let baseLines = items;
-    if (typeof window !== 'undefined') {
-      try {
-        const raw = localStorage.getItem(CART_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw) as CartOrderLine[];
-          if (Array.isArray(parsed) && parsed.length > baseLines.length) {
-            baseLines = parsed;
-          }
-        }
-      } catch {
-        // Fallback to state items
-      }
-    }
-    const valid = filterActiveCartLines(baseLines, products, today);
-    const removedCount = baseLines.length - valid.length;
-    if (removedCount > 0 || valid.length !== items.length) {
+    const valid = filterActiveCartLines(items, products, today);
+    const removedCount = items.length - valid.length;
+    if (removedCount > 0) {
       setItems(valid);
-      if (typeof window !== 'undefined') {
-        try {
-          localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(valid));
-        } catch {
-          // ignore
-        }
-      }
     }
     return removedCount;
   };
@@ -180,6 +222,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     quantity = 1,
     sourceEl?: HTMLElement | null
   ) => {
+    if (isAdmin) return;
     const today = getIndiaTodayYmd();
     if (product.withdrawn) return;
     const latest = products.find((p) => p.id === product.id);
@@ -230,7 +273,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         updateQty,
         clearCart,
         recheckCart,
-        isCartOpen,
+        isCartOpen: isAdmin ? false : isCartOpen,
         setIsCartOpen,
       }}
     >

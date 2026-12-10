@@ -47,7 +47,7 @@ export function DesktopShell({ reducedMotion }: DesktopShellProps) {
   const isTe = i18n.language === 'te';
   const { totalCount, subtotalInr, setIsCartOpen } = useCart();
   const { customerUser, lowDataMode, setCartLockPromptOpen } = useCustomer();
-  const { activeProducts: products, isLoading: productsLoading, shopPhone, formattedPhone } = useInventory();
+  const { activeProducts: products, isAdmin, isLoading: productsLoading, shopPhone, formattedPhone } = useInventory();
   const searchInputId = useId();
 
   const [selectedCrop, setSelectedCrop] = useState<string>(() => {
@@ -166,31 +166,33 @@ export function DesktopShell({ reducedMotion }: DesktopShellProps) {
             {/* Customer Account Pill */}
             <CustomerAccountButton />
 
-            {/* Cart Trigger (gated behind Login) */}
-            <button
-              type="button"
-              data-cart-target="true"
-              onClick={() => {
-                if (!customerUser) {
-                  setCartLockPromptOpen(true);
-                } else {
-                  setIsCartOpen(true);
-                }
-              }}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#EA580C] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#C2410C] cursor-pointer"
-            >
-              <ShoppingBag className="h-4 w-4" />
-              <span>{t('nav.cart')}</span>
-              {!customerUser ? (
-                <Lock className="h-3.5 w-3.5 text-amber-200" />
-              ) : (
-                totalCount > 0 && (
-                  <span className="rounded-full bg-white px-2 py-0.5 font-mono-tech text-[11px] font-bold text-orange-800">
-                    {totalCount} • ₹{subtotalInr}
-                  </span>
-                )
-              )}
-            </button>
+            {/* Cart Trigger (hidden for Admin; gated behind Login for shoppers) */}
+            {!isAdmin && (
+              <button
+                type="button"
+                data-cart-target="true"
+                onClick={() => {
+                  if (!customerUser) {
+                    setCartLockPromptOpen(true);
+                  } else {
+                    setIsCartOpen(true);
+                  }
+                }}
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#EA580C] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#C2410C] cursor-pointer"
+              >
+                <ShoppingBag className="h-4 w-4" />
+                <span>{t('nav.cart')}</span>
+                {!customerUser ? (
+                  <Lock className="h-3.5 w-3.5 text-amber-200" />
+                ) : (
+                  totalCount > 0 && (
+                    <span className="rounded-full bg-white px-2 py-0.5 font-mono-tech text-[11px] font-bold text-orange-800">
+                      {totalCount} • ₹{subtotalInr}
+                    </span>
+                  )
+                )}
+              </button>
+            )}
           </div>
         </div>
         <ScrollProgressBar />

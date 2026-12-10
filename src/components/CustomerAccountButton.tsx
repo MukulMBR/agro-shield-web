@@ -57,7 +57,7 @@ export function CustomerAccountButton({ compact = false }: { compact?: boolean }
     </button>
   ) : null;
 
-  if (isVerifiedCustomer && profile) {
+  if (customerUser && (isVerifiedCustomer || needsMandatoryMobile || isAdmin)) {
     return (
       <div className="inline-flex items-center gap-1.5">
         {lowDataToggle}
@@ -66,35 +66,34 @@ export function CustomerAccountButton({ compact = false }: { compact?: boolean }
           type="button"
           data-account-target="true"
           onClick={() => setIsAuthModalOpen(true)}
-          title={`${displayName} • My Orders`}
+          title={
+            needsMandatoryMobile
+              ? `${displayName} • ${t('account.headerAddMobile')}`
+              : `${displayName} • My Orders`
+          }
           className={`inline-flex ${heightCls} items-center gap-1.5 rounded-xl border font-bold transition cursor-pointer ${
-            compact
-              ? 'border-emerald-500/50 bg-emerald-800 text-[#FDE047] hover:bg-emerald-700'
-              : 'border-emerald-300 bg-emerald-50 text-[#1B4332] hover:bg-emerald-100'
+            needsMandatoryMobile
+              ? compact
+                ? 'border-amber-400 bg-amber-100 text-amber-950'
+                : 'border-amber-400 bg-amber-50 text-amber-950 hover:bg-amber-100'
+              : compact
+                ? 'border-emerald-500/50 bg-emerald-800 text-[#FDE047] hover:bg-emerald-700'
+                : 'border-emerald-300 bg-emerald-50 text-[#1B4332] hover:bg-emerald-100'
           }`}
         >
-          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#16A34A]" />
+          {needsMandatoryMobile ? (
+            <PhoneCall className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+          ) : (
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#16A34A]" />
+          )}
           <span className="max-w-[78px] sm:max-w-[130px] truncate">
             {compact ? compactFirstName : displayName}
           </span>
-        </button>
-      </div>
-    );
-  }
-
-  if (needsMandatoryMobile) {
-    return (
-      <div className="inline-flex items-center gap-1.5">
-        {lowDataToggle}
-        {adminShortcut}
-        <button
-          type="button"
-          data-account-target="true"
-          onClick={() => setIsAuthModalOpen(true)}
-          className={`inline-flex ${heightCls} items-center gap-1.5 rounded-xl border border-amber-400 bg-amber-50 font-extrabold text-amber-900 transition hover:bg-amber-100 cursor-pointer whitespace-nowrap`}
-        >
-          <PhoneCall className="h-3.5 w-3.5 shrink-0 text-amber-700" />
-          <span>{t('account.headerAddMobile')}</span>
+          {needsMandatoryMobile && !compact && (
+            <span className="rounded-full bg-amber-200/80 px-1.5 py-0.2 text-[10px] font-extrabold text-amber-900">
+              +91?
+            </span>
+          )}
         </button>
       </div>
     );

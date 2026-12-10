@@ -52,7 +52,7 @@ export function CartDrawer() {
   const lang = isTe ? 'te' : 'en';
   const { items, subtotalInr, updateQty, clearCart, recheckCart, isCartOpen, setIsCartOpen } = useCart();
   const { customerUser, profile, isVerifiedCustomer, setIsAuthModalOpen, orders, recordOrder } = useCustomer();
-  const { activeProducts, whatsappDigits, formattedPhone } = useInventory();
+  const { activeProducts, isAdmin, whatsappDigits, formattedPhone } = useInventory();
   const [submittingOrder, setSubmittingOrder] = useState(false);
 
   const nameId = useId();
@@ -84,7 +84,7 @@ export function CartDrawer() {
   const [locatingGps, setLocatingGps] = useState(false);
   const [recheckNotice, setRecheckNotice] = useState('');
 
-  const isDrawerVisible = Boolean(customerUser && isCartOpen);
+  const isDrawerVisible = Boolean(customerUser && !isAdmin && isCartOpen);
   useLockBodyScroll(isDrawerVisible);
 
   // Sync verified profile into checkout fields cleanly without overriding user edits

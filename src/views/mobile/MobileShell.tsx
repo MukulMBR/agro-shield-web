@@ -52,7 +52,7 @@ export function MobileShell({ reducedMotion }: MobileShellProps) {
   const isTe = i18n.language === 'te';
   const { totalCount, subtotalInr, setIsCartOpen } = useCart();
   const { customerUser, setCartLockPromptOpen } = useCustomer();
-  const { activeProducts: products, isLoading: productsLoading, shopPhone, whatsappDigits } = useInventory();
+  const { activeProducts: products, isAdmin, setIsAdminOpen, isLoading: productsLoading, shopPhone, whatsappDigits } = useInventory();
   const mobileSearchId = useId();
 
   const [tab, setTab] = useState<MobileTab>('home');
@@ -130,27 +130,29 @@ export function MobileShell({ reducedMotion }: MobileShellProps) {
 
             <CustomerAccountButton compact />
 
-            <button
-              type="button"
-              onClick={() => {
-                if (!customerUser) {
-                  setCartLockPromptOpen(true);
-                } else {
-                  setIsCartOpen(true);
-                }
-              }}
-              aria-label={t('nav.cart')}
-              className="relative flex min-h-[38px] items-center gap-1 rounded-xl bg-[#EA580C] px-2.5 text-xs font-bold text-white shadow-xs cursor-pointer"
-            >
-              <ShoppingBag className="h-3.5 w-3.5" />
-              {!customerUser ? (
-                <Lock className="h-3 w-3 text-amber-200" />
-              ) : (
-                totalCount > 0 && (
-                  <span className="font-mono-tech text-[11px]">{totalCount}</span>
-                )
-              )}
-            </button>
+            {!isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!customerUser) {
+                    setCartLockPromptOpen(true);
+                  } else {
+                    setIsCartOpen(true);
+                  }
+                }}
+                aria-label={t('nav.cart')}
+                className="relative flex min-h-[38px] items-center gap-1 rounded-xl bg-[#EA580C] px-2.5 text-xs font-bold text-white shadow-xs cursor-pointer"
+              >
+                <ShoppingBag className="h-3.5 w-3.5" />
+                {!customerUser ? (
+                  <Lock className="h-3 w-3 text-amber-200" />
+                ) : (
+                  totalCount > 0 && (
+                    <span className="font-mono-tech text-[11px]">{totalCount}</span>
+                  )
+                )}
+              </button>
+            )}
           </div>
         </div>
         <ScrollProgressBar />
@@ -421,32 +423,43 @@ export function MobileShell({ reducedMotion }: MobileShellProps) {
             <MessageCircle className="h-4 w-4" />
             <span>WhatsApp</span>
           </a>
-          <button
-            type="button"
-            data-cart-target="true"
-            onClick={() => {
-              if (!customerUser) {
-                setCartLockPromptOpen(true);
-              } else {
-                setIsCartOpen(true);
-              }
-            }}
-            className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-[#EA580C] px-2 text-xs font-extrabold text-white active:scale-[0.98] cursor-pointer"
-          >
-            <ShoppingBag className="h-4 w-4" />
-            {!customerUser ? (
-              <>
+          {isAdmin ? (
+            <button
+              type="button"
+              onClick={() => setIsAdminOpen(true)}
+              className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-[#1B4332] px-2 text-xs font-extrabold text-amber-300 active:scale-[0.98] cursor-pointer"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span>Admin</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              data-cart-target="true"
+              onClick={() => {
+                if (!customerUser) {
+                  setCartLockPromptOpen(true);
+                } else {
+                  setIsCartOpen(true);
+                }
+              }}
+              className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-[#EA580C] px-2 text-xs font-extrabold text-white active:scale-[0.98] cursor-pointer"
+            >
+              <ShoppingBag className="h-4 w-4" />
+              {!customerUser ? (
+                <>
+                  <span>{t('nav.cart')}</span>
+                  <Lock className="h-3 w-3 text-amber-200" />
+                </>
+              ) : totalCount > 0 ? (
+                <span className="truncate font-mono-tech">
+                  {totalCount} • ₹{subtotalInr}
+                </span>
+              ) : (
                 <span>{t('nav.cart')}</span>
-                <Lock className="h-3 w-3 text-amber-200" />
-              </>
-            ) : totalCount > 0 ? (
-              <span className="truncate font-mono-tech">
-                {totalCount} • ₹{subtotalInr}
-              </span>
-            ) : (
-              <span>{t('nav.cart')}</span>
-            )}
-          </button>
+              )}
+            </button>
+          )}
         </div>
       </div>
 

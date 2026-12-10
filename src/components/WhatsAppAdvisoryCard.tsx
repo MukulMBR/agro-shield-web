@@ -21,7 +21,7 @@ const SYMPTOM_CATEGORY_MAP: Record<'curl' | 'spots' | 'borer' | 'drop' | 'weeds'
 export function WhatsAppAdvisoryCard() {
   const { t, i18n } = useTranslation();
   const isTe = i18n.language === 'te';
-  const { activeProducts: products, whatsappDigits } = useInventory();
+  const { activeProducts: products, isAdmin, whatsappDigits } = useInventory();
   const { addItem } = useCart();
   const cropSelectId = useId();
   const symptomSelectId = useId();
@@ -156,20 +156,22 @@ export function WhatsAppAdvisoryCard() {
                       {pack.sizeLabel} • ₹{pack.priceInr} ({prod.dosagePerLiter} {prod.dosageUnit}/L)
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      addItem(prod, pack, 1, e.currentTarget);
-                      setAddedId(prod.id);
-                      setTimeout(() => setAddedId(null), 1300);
-                    }}
-                    className={`shrink-0 inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-white transition ${
-                      isAdded ? 'bg-emerald-700' : 'bg-[#EA580C] hover:bg-[#C2410C]'
-                    }`}
-                  >
-                    {isAdded ? <Check className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
-                    <span>{isAdded ? (isTe ? 'జోడించబడింది' : 'Added') : isTe ? 'జోడించు' : 'Add'}</span>
-                  </button>
+                  {!isAdmin && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        addItem(prod, pack, 1, e.currentTarget);
+                        setAddedId(prod.id);
+                        setTimeout(() => setAddedId(null), 1300);
+                      }}
+                      className={`shrink-0 inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-white transition ${
+                        isAdded ? 'bg-emerald-700' : 'bg-[#EA580C] hover:bg-[#C2410C]'
+                      }`}
+                    >
+                      {isAdded ? <Check className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
+                      <span>{isAdded ? (isTe ? 'జోడించబడింది' : 'Added') : isTe ? 'జోడించు' : 'Add'}</span>
+                    </button>
+                  )}
                 </div>
               );
             })}

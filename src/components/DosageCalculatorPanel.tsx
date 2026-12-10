@@ -4,6 +4,7 @@ import { Calculator, CheckCircle2, Plus, ShieldAlert, ShoppingBag, Volume2 } fro
 import { type AgroProduct } from '../data/products';
 import { calculateSprayDosage } from '../utils/agroCalc';
 import { useCart } from '../context/CartContext';
+import { useCustomer } from '../context/CustomerContext';
 import { useInventory } from '../context/InventoryContext';
 import { SmartDropdown } from './SmartDropdown';
 import { isPackInStock } from '../utils/batchExpiry';
@@ -23,7 +24,8 @@ export function DosageCalculatorPanel({
   const { t, i18n } = useTranslation();
   const isTe = i18n.language === 'te';
   const { addItem, setIsCartOpen } = useCart();
-  const { activeProducts: products } = useInventory();
+  const { customerUser, setCartLockPromptOpen } = useCustomer();
+  const { activeProducts: products, isAdmin } = useInventory();
   const selectId = useId();
 
   const [internalId, setInternalId] = useState(products[0]?.id || 'imi-178');
@@ -273,40 +275,48 @@ export function DosageCalculatorPanel({
               ({isTe ? product.nameTe : product.nameEn})
             </div>
 
-            <div className="mt-3 flex items-center gap-2">
-              <button
-                type="button"
-                disabled={!recommendedInStock}
-                onClick={handleAddRecommended}
-                className={`flex-1 min-h-[46px] inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold shadow-sm transition ${
-                  !recommendedInStock
-                    ? 'cursor-not-allowed bg-slate-200 text-slate-500'
-                    : 'bg-[#EA580C] text-white hover:bg-[#C2410C] active:scale-[0.98]'
-                }`}
-              >
-                {!recommendedInStock ? (
-                  <span>{t('catalog.outOfStock')}</span>
-                ) : addedFeedback ? (
-                  <>
-                    <CheckCircle2 className="h-4 w-4 shrink-0" />
-                    <span>{isTe ? 'జోడించబడింది!' : 'Added to Cart!'}</span>
-                  </>
-                ) : (
-                  <>
-                    <Plus className="h-4 w-4 shrink-0" />
-                    <span>{isTe ? 'ప్యాక్ కార్ట్‌లో వేయండి' : 'Add Pack to Cart'}</span>
-                  </>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsCartOpen(true)}
-                className="min-h-[46px] shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-emerald-700 bg-white px-3 text-xs font-bold text-emerald-900 hover:bg-emerald-50"
-              >
-                <ShoppingBag className="h-4 w-4 text-emerald-700" />
-                <span>{t('nav.cart')}</span>
-              </button>
-            </div>
+            {!isAdmin && (
+              <div className="mt-3 flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!recommendedInStock}
+                  onClick={handleAddRecommended}
+                  className={`flex-1 min-h-[46px] inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold shadow-sm transition ${
+                    !recommendedInStock
+                      ? 'cursor-not-allowed bg-slate-200 text-slate-500'
+                      : 'bg-[#EA580C] text-white hover:bg-[#C2410C] active:scale-[0.98]'
+                  }`}
+                >
+                  {!recommendedInStock ? (
+                    <span>{t('catalog.outOfStock')}</span>
+                  ) : addedFeedback ? (
+                    <>
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                      <span>{isTe ? 'జోడించబడింది!' : 'Added to Cart!'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-4 w-4 shrink-0" />
+                      <span>{isTe ? 'ప్యాక్ కార్ట్‌లో వేయండి' : 'Add Pack to Cart'}</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!customerUser) {
+                      setCartLockPromptOpen(true);
+                    } else {
+                      setIsCartOpen(true);
+                    }
+                  }}
+                  className="min-h-[46px] shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-emerald-700 bg-white px-3 text-xs font-bold text-emerald-900 hover:bg-emerald-50 cursor-pointer"
+                >
+                  <ShoppingBag className="h-4 w-4 text-emerald-700" />
+                  <span>{t('nav.cart')}</span>
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-xs font-medium text-amber-950">
