@@ -2,9 +2,11 @@ import { lazy, Suspense, useEffect } from 'react';
 import Lenis from 'lenis';
 import './i18n';
 import { CartProvider } from './context/CartContext';
+import { CustomerProvider } from './context/CustomerContext';
 import { InventoryProvider } from './context/InventoryContext';
 import { useViewportMode } from './hooks/useViewportMode';
 import { CartDrawer } from './components/CartDrawer';
+import { CustomerAuthModal } from './components/CustomerAuthModal';
 import { AdminDrawer } from './components/AdminDrawer';
 
 const DesktopShell = lazy(() =>
@@ -92,17 +94,20 @@ export function App() {
 
   return (
     <InventoryProvider>
-      <CartProvider>
-        <Suspense fallback={<ShellFallback />}>
-          {activeMode === 'mobile' ? (
-            <MobileShell reducedMotion={reducedMotion} />
-          ) : (
-            <DesktopShell reducedMotion={reducedMotion} />
-          )}
-        </Suspense>
-        <CartDrawer />
-        <AdminDrawer />
-      </CartProvider>
+      <CustomerProvider>
+        <CartProvider>
+          <Suspense fallback={<ShellFallback />}>
+            {activeMode === 'mobile' ? (
+              <MobileShell reducedMotion={reducedMotion} />
+            ) : (
+              <DesktopShell reducedMotion={reducedMotion} />
+            )}
+          </Suspense>
+          <CartDrawer />
+          <CustomerAuthModal />
+          <AdminDrawer />
+        </CartProvider>
+      </CustomerProvider>
     </InventoryProvider>
   );
 }

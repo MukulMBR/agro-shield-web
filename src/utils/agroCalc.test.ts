@@ -10,6 +10,7 @@ import {
 import { classifyViewport } from '../hooks/useViewportMode';
 import { evaluateSprayCondition, selectDaylightSpraySlots } from '../components/SprayWeatherCard';
 import { checkTankCompatibility } from '../components/TankMixChecker';
+import { isValidIndianMobile10, normalizeIndianMobile10 } from '../services/firebase';
 import {
   filterActiveProducts,
   formatIndiaPhone10,
@@ -349,5 +350,22 @@ describe('Batch-Wise Expiry Tracking (India Time)', () => {
     ]);
     expect(report.batchMissing).toHaveLength(1);
     expect(report.batchMissing[0].pack.sizeLabel).toBe(noBatchPack.sizeLabel);
+  });
+});
+
+describe('Customer Mandatory Indian Mobile Validation', () => {
+  it('normalizes +91 and 0-prefixed Indian mobile numbers to 10 digits', () => {
+    expect(normalizeIndianMobile10('+91 98480 12345')).toBe('9848012345');
+    expect(normalizeIndianMobile10('919848012345')).toBe('9848012345');
+    expect(normalizeIndianMobile10('08919866652')).toBe('8919866652');
+    expect(normalizeIndianMobile10('70135-44221')).toBe('7013544221');
+  });
+
+  it('enforces valid 10-digit Indian mobile numbers starting with 6-9', () => {
+    expect(isValidIndianMobile10('9848012345')).toBe(true);
+    expect(isValidIndianMobile10('+91 63001 99887')).toBe(true);
+    expect(isValidIndianMobile10('5848012345')).toBe(false);
+    expect(isValidIndianMobile10('984801234')).toBe(false);
+    expect(isValidIndianMobile10('')).toBe(false);
   });
 });

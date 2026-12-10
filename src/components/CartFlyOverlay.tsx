@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ShoppingBag } from 'lucide-react';
+import { ShieldCheck, ShoppingBag } from 'lucide-react';
 import { toWebpUrl } from '../data/imagePlaceholders';
 
 export interface FlyBallPayload {
@@ -9,6 +9,39 @@ export interface FlyBallPayload {
   endX: number;
   endY: number;
   imageUrl?: string;
+  variant?: 'cart' | 'account';
+  targetSelector?: string;
+}
+
+/** Build a parabolic fly-orb payload from a source DOM element to the first visible target element. */
+export function createParabolicFlyPayload(
+  sourceEl: HTMLElement | null | undefined,
+  targetSelector: string,
+  extra?: Pick<FlyBallPayload, 'imageUrl' | 'variant'>
+): FlyBallPayload | null {
+  if (typeof window === 'undefined' || !sourceEl) return null;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+
+  const targets = Array.from(document.querySelectorAll<HTMLElement>(targetSelector));
+  const target = targets.find((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  });
+  if (!target) return null;
+
+  const srcRect = sourceEl.getBoundingClientRect();
+  const dstRect = target.getBoundingClientRect();
+  if (srcRect.width === 0 || srcRect.height === 0) return null;
+
+  return {
+    id: Date.now() + Math.floor(Math.random() * 10000),
+    startX: srcRect.left + srcRect.width / 2,
+    startY: srcRect.top + srcRect.height / 2,
+    endX: dstRect.left + dstRect.width / 2,
+    endY: dstRect.top + dstRect.height / 2,
+    targetSelector,
+    ...extra,
+  };
 }
 
 function FlyingBall({
@@ -54,16 +87,17 @@ function FlyingBall({
       if (rawT < 1) {
         rafId = requestAnimationFrame(step);
       } else {
-        // Trigger brief catch-pop on visible Cart basket target
-        const targets = document.querySelectorAll<HTMLElement>('[data-cart-target="true"]');
+        // Trigger brief catch-pop on visible target pill
+        const selector = ball.targetSelector || '[data-cart-target="true"]';
+        const targets = document.querySelectorAll<HTMLElement>(selector);
         targets.forEach((el) => {
           const r = el.getBoundingClientRect();
           if (r.width > 0 && r.height > 0) {
-            el.style.transition = 'transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1)';
-            el.style.transform = 'scale(1.07)';
+            el.style.transition = 'transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1)';
+            el.style.transform = 'scale(1.09)';
             window.setTimeout(() => {
               el.style.transform = '';
-            }, 170);
+            }, 190);
           }
         });
         onDone(ball.id);
@@ -75,18 +109,25 @@ function FlyingBall({
   }, [ball, onDone]);
 
   const imgSrc = toWebpUrl(ball.imageUrl) || ball.imageUrl;
+  const isAccount = ball.variant === 'account';
 
   return (
     <div
       aria-hidden="true"
-      className="fixed top-0 left-0 z-[1250] pointer-events-none flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border-2 border-[#EA580C] bg-white shadow-[0_10px_24px_rgba(234,88,12,0.45)]"
+      className={`fixed top-0 left-0 z-[1250] pointer-events-none flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border-2 ${
+        isAccount
+          ? 'border-[#16A34A] bg-gradient-to-br from-[#1B4332] to-[#16A34A] shadow-[0_10px_28px_rgba(22,163,74,0.5)]'
+          : 'border-[#EA580C] bg-white shadow-[0_10px_24px_rgba(234,88,12,0.45)]'
+      }`}
       style={{
         transform: `translate3d(${pos.x - 22}px, ${pos.y - 22}px, 0) scale(${pos.scale}) rotate(${pos.rotate}deg)`,
         opacity: pos.opacity,
         willChange: 'transform, opacity',
       }}
     >
-      {imgSrc ? (
+      {isAccount ? (
+        <ShieldCheck className="h-5 w-5 text-[#FDE047]" />
+      ) : imgSrc ? (
         <img src={imgSrc} alt="" className="h-full w-full object-cover" />
       ) : (
         <ShoppingBag className="h-5 w-5 text-[#EA580C]" />

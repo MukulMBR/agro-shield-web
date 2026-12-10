@@ -28,6 +28,7 @@ import { ProductCard } from '../../components/ProductCard';
 import { DosageCalculatorPanel } from '../../components/DosageCalculatorPanel';
 import { ShopLocationMap } from '../../components/ShopLocationMap';
 import { WhatsAppAdvisoryCard } from '../../components/WhatsAppAdvisoryCard';
+import { CustomerAccountButton } from '../../components/CustomerAccountButton';
 import { CropIcon } from '../../components/CropIcon';
 import { SprayWeatherCard } from '../../components/SprayWeatherCard';
 import { TankMixChecker } from '../../components/TankMixChecker';
@@ -113,6 +114,8 @@ export function MobileShell({ reducedMotion }: MobileShellProps) {
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            <CustomerAccountButton compact />
+
             <IndiaPhoneLink
               phone10={shopPhone}
               formattedPhone={formattedPhone}

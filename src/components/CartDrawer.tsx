@@ -1,7 +1,8 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { Check, MessageCircle, Minus, Plus, ShieldCheck, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useCustomer } from '../context/CustomerContext';
 import { useInventory } from '../context/InventoryContext';
 import { SHOP_CONFIG } from '../config/shop';
 import { PRODUCT_IMAGES } from '../data/products';
@@ -15,6 +16,7 @@ export function CartDrawer() {
   const isTe = i18n.language === 'te';
   const lang = isTe ? 'te' : 'en';
   const { items, subtotalInr, updateQty, clearCart, recheckCart, isCartOpen, setIsCartOpen } = useCart();
+  const { profile, isVerifiedCustomer, setIsAuthModalOpen } = useCustomer();
   const { whatsappDigits, formattedPhone } = useInventory();
 
   const nameId = useId();
@@ -24,9 +26,16 @@ export function CartDrawer() {
   const [fulfillment, setFulfillment] = useState<'cod' | 'pickup'>('cod');
   const [farmerName, setFarmerName] = useState('');
   const [farmerPhone, setFarmerPhone] = useState('');
-  const [village, setVillage] = useState('Rachapalle');
+  const [village, setVillage] = useState('');
   const [recheckNotice, setRecheckNotice] = useState('');
   useLockBodyScroll(isCartOpen);
+
+  useEffect(() => {
+    if (!profile) return;
+    if (profile.name && !farmerName) setFarmerName(profile.name);
+    if (profile.phone && !farmerPhone) setFarmerPhone(profile.phone);
+    if (profile.village && !village) setVillage(profile.village);
+  }, [profile, farmerName, farmerPhone, village]);
 
   if (!isCartOpen) return null;
 
@@ -155,6 +164,30 @@ export function CartDrawer() {
                   <span>{isTe ? 'బ్యాగ్ ఖాళీ చేయండి' : 'Clear Cart'}</span>
                 </button>
               </div>
+
+              {!isVerifiedCustomer && (
+                <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 p-3.5">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-900">
+                      <ShieldCheck className="h-4 w-4 shrink-0 text-[#16A34A]" />
+                      <span className="truncate">{t('account.cartBannerTitle')}</span>
+                    </div>
+                    <p className="mt-0.5 text-[11px] font-medium text-amber-800 leading-snug">
+                      {t('account.cartBannerDesc')}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCartOpen(false);
+                      setIsAuthModalOpen(true);
+                    }}
+                    className="shrink-0 rounded-xl bg-[#1B4332] px-3 py-2 text-xs font-extrabold text-white hover:bg-[#143527] cursor-pointer"
+                  >
+                    {t('account.cartBannerBtn')}
+                  </button>
+                </div>
+              )}
 
               {/* Fulfillment Toggle & Farmer Details */}
               <div className="space-y-3 rounded-2xl border border-emerald-200 bg-[#F4F8F4] p-4">

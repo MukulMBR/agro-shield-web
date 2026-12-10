@@ -23,6 +23,7 @@ import { DosageCalculatorPanel } from '../../components/DosageCalculatorPanel';
 import { ShopLocationMap } from '../../components/ShopLocationMap';
 import { WhatsAppAdvisoryCard } from '../../components/WhatsAppAdvisoryCard';
 import { CropIcon } from '../../components/CropIcon';
+import { CustomerAccountButton } from '../../components/CustomerAccountButton';
 import { SprayWeatherCard } from '../../components/SprayWeatherCard';
 import { TankMixChecker } from '../../components/TankMixChecker';
 import { IndiaPhoneLink } from '../../components/IndiaPhoneBadge';
@@ -144,6 +145,9 @@ export function DesktopShell({ reducedMotion }: DesktopShellProps) {
                 తెలుగు
               </button>
             </div>
+
+            {/* Customer Account Pill */}
+            <CustomerAccountButton />
 
             {/* Cart Trigger */}
             <button

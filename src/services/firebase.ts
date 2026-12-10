@@ -4,8 +4,12 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signInWithPhoneNumber,
+  RecaptchaVerifier,
   signOut,
   type Auth,
+  type ConfirmationResult,
 } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
@@ -87,6 +91,70 @@ export async function loginAdminWithEmail(email: string, password: string) {
 }
 
 export async function logoutAdmin() {
+  if (!auth) return;
+  await signOut(auth);
+}
+
+/** Normalize an Indian mobile number input down to at most 10 national digits. */
+export function normalizeIndianMobile10(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+  if (digits.length === 11 && digits.startsWith('0')) return digits.slice(1);
+  if (digits.length > 10) return digits.slice(-10);
+  return digits;
+}
+
+/** Validate that a phone string is a real 10-digit Indian mobile number starting with 6-9. */
+export function isValidIndianMobile10(raw: string): boolean {
+  return /^[6-9]\d{9}$/.test(normalizeIndianMobile10(raw));
+}
+
+export async function loginCustomerWithGoogle() {
+  if (!auth) throw new Error('Firebase Auth is not configured.');
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  const cred = await signInWithPopup(auth, provider);
+  return cred.user;
+}
+
+export async function loginCustomerWithEmail(email: string, password: string) {
+  if (!auth) throw new Error('Firebase Auth is not configured.');
+  const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+  return cred.user;
+}
+
+export async function signupCustomerWithEmail(email: string, password: string) {
+  if (!auth) throw new Error('Firebase Auth is not configured.');
+  const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+  return cred.user;
+}
+
+export function createPhoneRecaptcha(containerId: string): RecaptchaVerifier {
+  if (!auth) throw new Error('Firebase Auth is not configured.');
+  return new RecaptchaVerifier(auth, containerId, { size: 'invisible' });
+}
+
+export async function sendCustomerPhoneOtp(
+  phone10: string,
+  verifier: RecaptchaVerifier
+): Promise<ConfirmationResult> {
+  if (!auth) throw new Error('Firebase Auth is not configured.');
+  const clean10 = normalizeIndianMobile10(phone10);
+  if (!isValidIndianMobile10(clean10)) {
+    throw new Error('Please enter a valid 10-digit Indian mobile number.');
+  }
+  return signInWithPhoneNumber(auth, `+91${clean10}`, verifier);
+}
+
+export async function confirmCustomerPhoneOtp(
+  confirmation: ConfirmationResult,
+  code: string
+) {
+  const cred = await confirmation.confirm(code.trim());
+  return cred.user;
+}
+
+export async function logoutCustomer() {
   if (!auth) return;
   await signOut(auth);
 }
