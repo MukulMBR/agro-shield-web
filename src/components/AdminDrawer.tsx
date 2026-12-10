@@ -440,13 +440,13 @@ export function AdminDrawer() {
       onClick={() => {
         if (!editing) setIsAdminOpen(false);
       }}
-      className="fixed inset-0 z-[1100] flex justify-end bg-slate-950/60 backdrop-blur-xs overscroll-contain"
+      className="fixed inset-0 z-[1100] flex items-center justify-center bg-slate-950/65 backdrop-blur-xs sm:p-4 overscroll-contain"
     >
       <div
         role="dialog"
         data-lenis-prevent
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full max-w-2xl flex-col bg-white text-slate-900 shadow-2xl overscroll-contain"
+        className="flex h-full w-full max-w-6xl sm:h-[94vh] sm:rounded-3xl sm:border sm:border-emerald-200 flex-col overflow-hidden bg-white text-slate-900 shadow-2xl overscroll-contain animate-in fade-in zoom-in-95 duration-200"
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-[#14532D] px-4 sm:px-5 py-3.5 sm:py-4 text-white">

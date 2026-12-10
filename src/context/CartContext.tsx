@@ -112,6 +112,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  useEffect(() => {
+    const onUnlock = () => setIsCartOpen(true);
+    window.addEventListener('agro:cart-unlocked', onUnlock);
+    return () => window.removeEventListener('agro:cart-unlocked', onUnlock);
+  }, []);
+
   // Immediately strip any withdrawn or batch-expired product from saved or active cart
   useEffect(() => {
     const today = getIndiaTodayYmd();

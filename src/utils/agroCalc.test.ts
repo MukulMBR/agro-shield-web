@@ -368,4 +368,26 @@ describe('Customer Mandatory Indian Mobile Validation', () => {
     expect(isValidIndianMobile10('984801234')).toBe(false);
     expect(isValidIndianMobile10('')).toBe(false);
   });
+
+  it('includes structured house address, optional map pin, and payment status for delivery orders', () => {
+    const imida = AGRO_PRODUCTS[0];
+    const url = buildWhatsAppOrderUrl({
+      items: [{ product: imida, pack: imida.packs[0], quantity: 1 }],
+      fulfillment: 'cod',
+      farmerName: 'Srinivas',
+      farmerPhone: '9848012345',
+      village: 'Nandaluru',
+      houseAddress: 'H.No 4-12, Main Road',
+      pincode: '516150',
+      addressTag: 'Home',
+      mapPinUrl: 'https://maps.google.com/?q=14.470000,78.820000',
+      paymentStatus: 'Pay on Delivery (Online UPI skipped for now)',
+      deliveryFee: 30,
+      lang: 'en',
+    });
+    const decoded = decodeURIComponent(url);
+    expect(decoded).toContain('Address (Home): H.No 4-12, Main Road - 516150');
+    expect(decoded).toContain('Location Pin: https://maps.google.com/?q=14.470000,78.820000');
+    expect(decoded).toContain('Pay on Delivery (Online UPI skipped for now)');
+  });
 });

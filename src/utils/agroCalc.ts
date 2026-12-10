@@ -201,6 +201,11 @@ export function buildWhatsAppOrderUrl(params: {
   farmerName: string;
   farmerPhone: string;
   village: string;
+  houseAddress?: string;
+  pincode?: string;
+  addressTag?: 'Home' | 'Farm' | 'Other';
+  mapPinUrl?: string;
+  paymentStatus?: string;
   deliveryFee: number;
   lang: 'en' | 'te';
   shopWhatsappNumber?: string;
@@ -214,22 +219,41 @@ export function buildWhatsAppOrderUrl(params: {
   });
 
   const modeLabel =
-    params.fulfillment === 'cod' ? 'Village COD / UPI Delivery' : 'Store Counter Self-Pickup';
+    params.fulfillment === 'cod' ? 'Home / Farm Delivery' : 'Store Counter Self-Pickup';
 
-  const msg = [
+  const msgLines = [
     `*${SHOP_CONFIG.brandEn} — New Agro Order*`,
     `Mode: ${modeLabel}`,
     `Farmer: ${params.farmerName || 'N/A'}`,
     `Phone: ${params.farmerPhone || 'N/A'}`,
     `Village/Area: ${params.village || 'Regional Area'}`,
+  ];
+
+  if (params.fulfillment === 'cod') {
+    if (params.houseAddress) {
+      msgLines.push(
+        `Address (${params.addressTag || 'Home'}): ${params.houseAddress}${params.pincode ? ` - ${params.pincode}` : ''}`
+      );
+    }
+    if (params.mapPinUrl) {
+      msgLines.push(`Location Pin: ${params.mapPinUrl}`);
+    }
+    msgLines.push(
+      `Payment: ${params.paymentStatus || 'Pay on Delivery (Online UPI skipped for now)'}`
+    );
+  }
+
+  msgLines.push(
     ``,
     `*Items:*`,
     ...lines,
     ``,
     `Subtotal: ₹${subtotal}`,
     `Delivery: ₹${params.deliveryFee}`,
-    `*Total Payable: ₹${total}*`,
-  ].join('\n');
+    `*Total Payable: ₹${total}*`
+  );
+
+  const msg = msgLines.join('\n');
 
   const targetWa = params.shopWhatsappNumber || SHOP_CONFIG.whatsappNumber;
   return `https://wa.me/${targetWa}?text=${encodeURIComponent(msg)}`;

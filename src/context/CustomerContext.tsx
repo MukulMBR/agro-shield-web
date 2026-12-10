@@ -72,6 +72,10 @@ interface CustomerContextValue {
   needsMandatoryMobile: boolean;
   isAuthModalOpen: boolean;
   setIsAuthModalOpen: (open: boolean) => void;
+  authPromptReason: 'default' | 'cart';
+  openAuthModal: (reason?: 'default' | 'cart') => void;
+  cartLockPromptOpen: boolean;
+  setCartLockPromptOpen: (open: boolean) => void;
   saveCustomerProfile: (
     data: {
       name: string;
@@ -92,8 +96,21 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   const [customerUser, setCustomerUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<CustomerProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(Boolean(auth));
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isAuthModalOpen, setIsAuthModalOpenState] = useState(false);
+  const [authPromptReason, setAuthPromptReason] = useState<'default' | 'cart'>('default');
+  const [cartLockPromptOpen, setCartLockPromptOpen] = useState(false);
   const [flyBalls, setFlyBalls] = useState<FlyBallPayload[]>([]);
+
+  const setIsAuthModalOpen = useCallback((open: boolean) => {
+    setIsAuthModalOpenState(open);
+    if (!open) setAuthPromptReason('default');
+  }, []);
+
+  const openAuthModal = useCallback((reason: 'default' | 'cart' = 'default') => {
+    setAuthPromptReason(reason);
+    setCartLockPromptOpen(false);
+    setIsAuthModalOpenState(true);
+  }, []);
 
   const launchAccountFly = useCallback((sourceEl?: HTMLElement | null) => {
     const payload = createParabolicFlyPayload(sourceEl, '[data-account-target="true"]', {
@@ -249,6 +266,10 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       needsMandatoryMobile,
       isAuthModalOpen,
       setIsAuthModalOpen,
+      authPromptReason,
+      openAuthModal,
+      cartLockPromptOpen,
+      setCartLockPromptOpen,
       saveCustomerProfile,
       syncAfterLogin,
       launchAccountFly,
@@ -261,6 +282,10 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       isVerifiedCustomer,
       needsMandatoryMobile,
       isAuthModalOpen,
+      setIsAuthModalOpen,
+      authPromptReason,
+      openAuthModal,
+      cartLockPromptOpen,
       saveCustomerProfile,
       syncAfterLogin,
       launchAccountFly,

@@ -6,6 +6,7 @@ import { CustomerProvider } from './context/CustomerContext';
 import { InventoryProvider } from './context/InventoryContext';
 import { useViewportMode } from './hooks/useViewportMode';
 import { CartDrawer } from './components/CartDrawer';
+import { CartLoginPromptModal } from './components/CartLoginPromptModal';
 import { CustomerAuthModal } from './components/CustomerAuthModal';
 import { AdminDrawer } from './components/AdminDrawer';
 
@@ -104,6 +105,7 @@ export function App() {
             )}
           </Suspense>
           <CartDrawer />
+          <CartLoginPromptModal />
           <CustomerAuthModal />
           <AdminDrawer />
         </CartProvider>

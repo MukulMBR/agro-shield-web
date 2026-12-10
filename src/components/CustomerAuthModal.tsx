@@ -17,6 +17,7 @@ import { useCustomer, type CustomerAuthMethod } from '../context/CustomerContext
 import {
   confirmCustomerPhoneOtp,
   createPhoneRecaptcha,
+  isAuthorizedAdminEmail,
   isFirebaseConfigured,
   isValidIndianMobile10,
   loginCustomerWithEmail,
@@ -25,7 +26,7 @@ import {
   sendCustomerPhoneOtp,
   signupCustomerWithEmail,
 } from '../services/firebase';
-import { formatIndiaPhone10 } from '../context/InventoryContext';
+import { formatIndiaPhone10, useInventory } from '../context/InventoryContext';
 
 type LoginTab = 'phone' | 'google' | 'email';
 
@@ -37,11 +38,13 @@ export function CustomerAuthModal() {
     isVerifiedCustomer,
     isAuthModalOpen,
     setIsAuthModalOpen,
+    authPromptReason,
     saveCustomerProfile,
     syncAfterLogin,
     launchAccountFly,
     signOutCustomer,
   } = useCustomer();
+  const { setIsAdminOpen } = useInventory();
 
   const [activeTab, setActiveTab] = useState<LoginTab>('phone');
   const [emailMode, setEmailMode] = useState<'signin' | 'signup'>('signin');
@@ -178,6 +181,9 @@ export function CustomerAuthModal() {
           },
           verifyOtpBtnRef.current
         );
+        if (authPromptReason === 'cart') {
+          window.dispatchEvent(new CustomEvent('agro:cart-unlocked'));
+        }
         setIsAuthModalOpen(false);
       } else {
         setPendingMethod('phone');
@@ -195,6 +201,11 @@ export function CustomerAuthModal() {
     setBusy(true);
     try {
       const user = await loginCustomerWithGoogle();
+      if (isAuthorizedAdminEmail(user.email)) {
+        setIsAuthModalOpen(false);
+        setIsAdminOpen(true);
+        return;
+      }
       setPendingMethod('google');
       const merged = await syncAfterLogin(user, 'google');
       setFarmerName(merged?.name || user.displayName || '');
@@ -203,6 +214,9 @@ export function CustomerAuthModal() {
 
       if (merged && isValidIndianMobile10(merged.phone)) {
         launchAccountFly(googleBtnRef.current);
+        if (authPromptReason === 'cart') {
+          window.dispatchEvent(new CustomEvent('agro:cart-unlocked'));
+        }
         setIsAuthModalOpen(false);
       }
     } catch (err: unknown) {
@@ -221,6 +235,11 @@ export function CustomerAuthModal() {
         emailMode === 'signup'
           ? await signupCustomerWithEmail(emailInput, passwordInput)
           : await loginCustomerWithEmail(emailInput, passwordInput);
+      if (isAuthorizedAdminEmail(user.email)) {
+        setIsAuthModalOpen(false);
+        setIsAdminOpen(true);
+        return;
+      }
       setPendingMethod('email');
       const merged = await syncAfterLogin(user, 'email');
       setFarmerName(merged?.name || user.displayName || '');
@@ -229,6 +248,9 @@ export function CustomerAuthModal() {
 
       if (merged && isValidIndianMobile10(merged.phone)) {
         launchAccountFly(emailBtnRef.current);
+        if (authPromptReason === 'cart') {
+          window.dispatchEvent(new CustomEvent('agro:cart-unlocked'));
+        }
         setIsAuthModalOpen(false);
       }
     } catch (err: unknown) {
@@ -259,6 +281,9 @@ export function CustomerAuthModal() {
         saveMobileBtnRef.current
       );
       setEditingDetails(false);
+      if (authPromptReason === 'cart') {
+        window.dispatchEvent(new CustomEvent('agro:cart-unlocked'));
+      }
       setIsAuthModalOpen(false);
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'Could not save mobile number.');
@@ -323,6 +348,13 @@ export function CustomerAuthModal() {
           {!isFirebaseConfigured && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800">
               Firebase is not configured in this environment.
+            </div>
+          )}
+
+          {authPromptReason === 'cart' && !showMandatoryMobileStep && !isVerifiedCustomer && (
+            <div className="flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-bold text-orange-900">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#EA580C]" />
+              <span>{t('account.cartBannerPrompt')}</span>
             </div>
           )}
 

@@ -22,6 +22,7 @@ import { ScrollProgressBar } from '../../components/ScrollProgressBar';
 import { type ProductCategory } from '../../data/products';
 import { setAppLanguage } from '../../i18n';
 import { useCart } from '../../context/CartContext';
+import { useCustomer } from '../../context/CustomerContext';
 import { useInventory } from '../../context/InventoryContext';
 import { useVoiceSearch } from '../../hooks/useVoiceSearch';
 import { ProductCard } from '../../components/ProductCard';
@@ -47,7 +48,8 @@ export function MobileShell({ reducedMotion }: MobileShellProps) {
   const { t, i18n } = useTranslation();
   const isTe = i18n.language === 'te';
   const { totalCount, subtotalInr, setIsCartOpen } = useCart();
-  const { activeProducts: products, setIsAdminOpen, shopPhone, formattedPhone } = useInventory();
+  const { customerUser, setCartLockPromptOpen } = useCustomer();
+  const { activeProducts: products, shopPhone, formattedPhone } = useInventory();
   const mobileSearchId = useId();
 
   const [tab, setTab] = useState<MobileTab>('home');
@@ -115,6 +117,28 @@ export function MobileShell({ reducedMotion }: MobileShellProps) {
 
           <div className="flex items-center gap-1.5 shrink-0">
             <CustomerAccountButton compact />
+
+            <button
+              type="button"
+              onClick={() => {
+                if (!customerUser) {
+                  setCartLockPromptOpen(true);
+                } else {
+                  setIsCartOpen(true);
+                }
+              }}
+              aria-label={t('nav.cart')}
+              className="relative flex min-h-[36px] items-center gap-1 rounded-xl bg-[#EA580C] px-2.5 text-xs font-bold text-white shadow-xs cursor-pointer"
+            >
+              <ShoppingBag className="h-3.5 w-3.5" />
+              {!customerUser ? (
+                <Lock className="h-3 w-3 text-amber-200" />
+              ) : (
+                totalCount > 0 && (
+                  <span className="font-mono-tech text-[11px]">{totalCount}</span>
+                )
+              )}
+            </button>
 
             <IndiaPhoneLink
               phone10={shopPhone}
@@ -367,21 +391,13 @@ export function MobileShell({ reducedMotion }: MobileShellProps) {
               </div>
               <p>{isTe ? SHOP_CONFIG.compliance.actReferenceTe : SHOP_CONFIG.compliance.actReferenceEn}</p>
               <p className="font-semibold text-amber-800">{t('footer.verifiedNotice')}</p>
-              <button
-                type="button"
-                onClick={() => setIsAdminOpen(true)}
-                className="mt-1 inline-flex items-center gap-1.5 rounded-xl border border-emerald-700/30 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-900"
-              >
-                <Lock className="h-3.5 w-3.5" />
-                <span>{isTe ? 'షాప్ అడ్మిన్ (స్టాక్ మార్పు)' : 'Owner Admin (Stock & Prices)'}</span>
-              </button>
             </div>
           </div>
         )}
       </main>
 
-      {/* Floating Bag Summary Pill above Dock */}
-      {totalCount > 0 && (
+      {/* Floating Bag Summary Pill above Dock (visible only when logged in) */}
+      {customerUser && totalCount > 0 && (
         <div className="fixed bottom-20 left-4 right-4 z-40 mx-auto max-w-lg">
           <button
             type="button"
