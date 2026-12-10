@@ -224,7 +224,7 @@ export function DosageCalculatorPanel({
                   {t('calculator.perTankSub', { size: tankSize })}
                 </div>
               </div>
-              {/* Smooth animated sprayer tank water fill indicator */}
+              {/* Smooth CSS sprayer tank fill proportional to dose per tank */}
               <div
                 aria-hidden="true"
                 className="relative h-12 w-7 shrink-0 overflow-hidden rounded-lg border border-emerald-700/30 bg-emerald-50"
@@ -232,14 +232,10 @@ export function DosageCalculatorPanel({
                 <div
                   className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-emerald-600 to-teal-400 transition-all duration-500 ease-out"
                   style={{
-                    height:
-                      tankSize >= 200
-                        ? '88%'
-                        : tankSize >= 20
-                        ? '64%'
-                        : tankSize >= 16
-                        ? '50%'
-                        : '42%',
+                    height: `${Math.min(
+                      92,
+                      Math.max(18, Math.round((calc.dosePerTank / Math.max(25, tankSize * 2.5)) * 100))
+                    )}%`,
                   }}
                 >
                   <div className="h-1 w-full bg-white/50" />

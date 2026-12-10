@@ -9,7 +9,9 @@ import {
   Home,
   Lock,
   MapPin,
+  MessageCircle,
   Mic,
+  Phone,
   Search,
   ShieldCheck,
   ShoppingBag,
@@ -33,7 +35,6 @@ import { CustomerAccountButton } from '../../components/CustomerAccountButton';
 import { CropIcon } from '../../components/CropIcon';
 import { SprayWeatherCard } from '../../components/SprayWeatherCard';
 import { TankMixChecker } from '../../components/TankMixChecker';
-import { IndiaPhoneLink } from '../../components/IndiaPhoneBadge';
 import { MobileFilterBar } from '../../components/MobileFilterBar';
 import { IMAGE_BLUR_PLACEHOLDERS } from '../../data/imagePlaceholders';
 import { hasProductSellablePack } from '../../utils/batchExpiry';
@@ -49,7 +50,7 @@ export function MobileShell({ reducedMotion }: MobileShellProps) {
   const isTe = i18n.language === 'te';
   const { totalCount, subtotalInr, setIsCartOpen } = useCart();
   const { customerUser, setCartLockPromptOpen } = useCustomer();
-  const { activeProducts: products, shopPhone, formattedPhone } = useInventory();
+  const { activeProducts: products, isLoading: productsLoading, shopPhone, whatsappDigits } = useInventory();
   const mobileSearchId = useId();
 
   const [tab, setTab] = useState<MobileTab>('home');
@@ -79,23 +80,11 @@ export function MobileShell({ reducedMotion }: MobileShellProps) {
     });
   }, [products, selectedCrop, selectedCat, query]);
 
-  const bagText = isTe
-    ? totalCount === 1
-      ? '1 ప్యాక్ బ్యాగ్‌లో ఉంది'
-      : `${totalCount} ప్యాక్‌లు బ్యాగ్‌లో ఉన్నాయి`
-    : totalCount === 1
-    ? '1 Item in Cart'
-    : `${totalCount} Items in Cart`;
-
   return (
-    <div
-      className={`min-h-screen w-full max-w-full overflow-x-hidden bg-[#F6F8F4] text-slate-900 ${
-        totalCount > 0 ? 'pb-40' : 'pb-24'
-      }`}
-    >
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#F6F8F4] text-slate-900 pb-36">
       {/* Compact Forest-Green Trust Banner */}
       <div className="bg-[#14532D] px-3.5 py-1.5 text-[11px] font-semibold text-emerald-50 text-center truncate">
-        {isTe ? '100% అసలైన మందులు • గ్రామ COD / UPI డెలివరీ' : '100% Original Products • Village COD / UPI'}
+        {isTe ? 'అధీకృత డిస్ట్రిబ్యూటర్లు • ప్రతి బిల్లుపై బ్యాచ్ నంబర్' : 'Authorised Distributors • Batch on Every Bill'}
       </div>
 
       {/* Compact Thumb-Friendly Mobile Header */}
@@ -116,6 +105,14 @@ export function MobileShell({ reducedMotion }: MobileShellProps) {
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setAppLanguage(isTe ? 'en' : 'te')}
+              className="min-h-[38px] rounded-xl border border-emerald-700 bg-emerald-800 px-2.5 text-xs font-bold text-white cursor-pointer"
+            >
+              {isTe ? 'EN' : 'తెలుగు'}
+            </button>
+
             <CustomerAccountButton compact />
 
             <button
@@ -128,7 +125,7 @@ export function MobileShell({ reducedMotion }: MobileShellProps) {
                 }
               }}
               aria-label={t('nav.cart')}
-              className="relative flex min-h-[36px] items-center gap-1 rounded-xl bg-[#EA580C] px-2.5 text-xs font-bold text-white shadow-xs cursor-pointer"
+              className="relative flex min-h-[38px] items-center gap-1 rounded-xl bg-[#EA580C] px-2.5 text-xs font-bold text-white shadow-xs cursor-pointer"
             >
               <ShoppingBag className="h-3.5 w-3.5" />
               {!customerUser ? (
@@ -138,20 +135,6 @@ export function MobileShell({ reducedMotion }: MobileShellProps) {
                   <span className="font-mono-tech text-[11px]">{totalCount}</span>
                 )
               )}
-            </button>
-
-            <IndiaPhoneLink
-              phone10={shopPhone}
-              formattedPhone={formattedPhone}
-              variant="mobile-icon"
-            />
-
-            <button
-              type="button"
-              onClick={() => setAppLanguage(isTe ? 'en' : 'te')}
-              className="min-h-[36px] rounded-xl border border-emerald-700 bg-emerald-800 px-2.5 text-xs font-bold text-white"
-            >
-              {isTe ? 'EN' : 'తెలుగు'}
             </button>
           </div>
         </div>
@@ -290,11 +273,7 @@ export function MobileShell({ reducedMotion }: MobileShellProps) {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={
-                  voice.listening
-                    ? t('voice.listening')
-                    : isTe
-                    ? 'పురుగు, మందు లేదా పంట వెతకండి...'
-                    : 'Search crop, pest, or chemical...'
+                  voice.listening ? t('voice.listening') : t('catalog.searchPlaceholder')
                 }
                 className="w-full min-h-[48px] rounded-2xl border border-slate-300 bg-white pl-10 pr-20 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none shadow-xs"
               />
@@ -347,7 +326,15 @@ export function MobileShell({ reducedMotion }: MobileShellProps) {
             />
 
             <div className="space-y-4">
-              {filteredProducts.length === 0 ? (
+              {productsLoading && products.length === 0 ? (
+                [0, 1, 2].map((k) => (
+                  <div key={k} className="agro-card rounded-2xl p-4 space-y-3 animate-pulse">
+                    <div className="h-40 rounded-2xl bg-slate-200/80" />
+                    <div className="h-4 w-2/3 rounded bg-slate-200" />
+                    <div className="h-9 rounded-xl bg-slate-200" />
+                  </div>
+                ))
+              ) : filteredProducts.length === 0 ? (
                 <div className="agro-card rounded-2xl p-6 text-center text-sm text-slate-600">
                   {t('catalog.noResults')}
                 </div>
@@ -386,9 +373,11 @@ export function MobileShell({ reducedMotion }: MobileShellProps) {
           <div className="space-y-4">
             <WhatsAppAdvisoryCard />
             <div className="agro-card rounded-2xl p-4 text-xs text-slate-600 space-y-2">
-              <div className="font-mono-tech font-bold text-emerald-800">
-                {t('footer.licenseLabel')}: {SHOP_CONFIG.compliance.apRetailLicense}
-              </div>
+              {!SHOP_CONFIG.compliance.apRetailLicense.toUpperCase().includes('PENDING') && (
+                <div className="font-mono-tech font-bold text-emerald-800">
+                  {t('footer.licenseLabel')}: {SHOP_CONFIG.compliance.apRetailLicense}
+                </div>
+              )}
               <p>{isTe ? SHOP_CONFIG.compliance.actReferenceTe : SHOP_CONFIG.compliance.actReferenceEn}</p>
               <p className="font-semibold text-amber-800">{t('footer.verifiedNotice')}</p>
             </div>
@@ -396,23 +385,53 @@ export function MobileShell({ reducedMotion }: MobileShellProps) {
         )}
       </main>
 
-      {/* Floating Bag Summary Pill above Dock (visible only when logged in) */}
-      {customerUser && totalCount > 0 && (
-        <div className="fixed bottom-20 left-4 right-4 z-40 mx-auto max-w-lg">
+      {/* Sticky 48px Mobile Quick Action Bar (Call / WhatsApp / Cart) */}
+      <div className="fixed bottom-[62px] left-2 right-2 z-40 mx-auto max-w-lg">
+        <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-emerald-950/15 bg-white/95 p-1.5 backdrop-blur-md shadow-[0_8px_24px_rgba(20,83,45,0.16)]">
+          <a
+            href={`tel:+91${shopPhone}`}
+            className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-emerald-50 text-xs font-extrabold text-[#14532D] active:scale-[0.98]"
+          >
+            <Phone className="h-4 w-4 text-emerald-700" />
+            <span>{isTe ? 'కాల్' : 'Call'}</span>
+          </a>
+          <a
+            href={`https://wa.me/${whatsappDigits}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-[#16A34A] text-xs font-extrabold text-white active:scale-[0.98]"
+          >
+            <MessageCircle className="h-4 w-4" />
+            <span>WhatsApp</span>
+          </a>
           <button
             type="button"
             data-cart-target="true"
-            onClick={() => setIsCartOpen(true)}
-            className="flex min-h-[50px] w-full items-center justify-between rounded-2xl bg-[#14532D] px-4 py-3 text-sm font-bold text-white shadow-[0_10px_28px_rgba(20,83,45,0.35)]"
+            onClick={() => {
+              if (!customerUser) {
+                setCartLockPromptOpen(true);
+              } else {
+                setIsCartOpen(true);
+              }
+            }}
+            className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-[#EA580C] px-2 text-xs font-extrabold text-white active:scale-[0.98] cursor-pointer"
           >
-            <span className="inline-flex items-center gap-2">
-              <ShoppingBag className="h-4 w-4 text-amber-300" />
-              <span>{bagText}</span>
-            </span>
-            <span className="font-mono-tech text-amber-300">₹{subtotalInr} →</span>
+            <ShoppingBag className="h-4 w-4" />
+            {!customerUser ? (
+              <>
+                <span>{t('nav.cart')}</span>
+                <Lock className="h-3 w-3 text-amber-200" />
+              </>
+            ) : totalCount > 0 ? (
+              <span className="truncate font-mono-tech">
+                {totalCount} • ₹{subtotalInr}
+              </span>
+            ) : (
+              <span>{t('nav.cart')}</span>
+            )}
           </button>
         </div>
-      )}
+      </div>
 
       {/* Thumb-Zone Bottom Dock (>=48px tap targets) */}
       <nav

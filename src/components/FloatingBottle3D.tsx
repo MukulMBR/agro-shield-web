@@ -86,7 +86,7 @@ function createLabelTexture(theme: Bottle3DTheme): THREE.CanvasTexture {
   // Authentic Guarantee strip
   ctx.fillStyle = 'rgba(255,255,255,0.75)';
   ctx.font = '600 16px "Plus Jakarta Sans", Arial, sans-serif';
-  ctx.fillText('CIB&RC VERIFIED • ANNAPURNA AGRO SHIELD', 512, 440);
+  ctx.fillText('BATCH & EXPIRY TRACKED • ANNAPURNA AGRO SHIELD', 512, 440);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

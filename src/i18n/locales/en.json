@@ -1,6 +1,6 @@
 {
   "topbar": {
-    "trust": "100% Original CIB&RC Products • Cash / UPI on Delivery • 2–4 Hr Dispatch in Nandaluru & Rajampet"
+    "trust": "Bought from authorised distributors • Batch number on every bill • 2–4 Hr Dispatch in Nandaluru & Rajampet"
   },
   "nav": {
     "home": "Home",
@@ -15,20 +15,20 @@
   },
   "hero": {
     "badge": "NANDALURU & RAJAMPET'S TRUSTED AGRO STORE",
-    "title": "Genuine Crop Protection Delivered to Your Farm.",
-    "subtitle": "Batch-verified insecticides, fungicides, herbicides, and micronutrients for Mango, Banana, Citrus, Paddy & Chilli growers across Nandaluru, Adapur, Rajampet & Kodur.",
+    "title": "Crop Protection Delivered to Your Farm.",
+    "subtitle": "Batch-tracked insecticides, fungicides, herbicides, and micronutrients for Mango, Banana, Citrus, Paddy & Chilli growers across Nandaluru, Adapur, Rajampet & Kodur.",
     "ctaExplore": "Shop Crop Protection",
     "ctaCalc": "Spray Tank Calculator",
     "ctaWhatsapp": "Send Leaf Photo on WhatsApp",
     "scrollHint": "4-step crop protection guide — scroll or click a step",
     "guideTitle": "4-Step Farm Protection Guide",
-    "trust1": "100% Original Batch & GST Bill",
+    "trust1": "Authorised Distributors • Batch on Every Bill",
     "trust2": "Same-Day Village COD / UPI",
     "trust3": "Free WhatsApp Crop Advice",
     "stage1Title": "01 / SPOT PESTS EARLY",
     "stage1Desc": "Identify Mango Hopper, Chilli Thrips, Citrus Leaf Miner, or Paddy Stem Borer before yield drops.",
-    "stage2Title": "02 / PICK VERIFIED FORMULATION",
-    "stage2Desc": "Choose genuine CIB&RC-approved molecules tailored to your exact crop stage and pest attack.",
+    "stage2Title": "02 / PICK RIGHT FORMULATION",
+    "stage2Desc": "Choose batch-tracked formulations from authorised distributors tailored to your exact crop stage and pest attack.",
     "stage3Title": "03 / MEASURE EXACT TANK DOSE",
     "stage3Desc": "No cap guesswork: calculate exact ml or grams for 15L/16L pumps or 200L orchard drums.",
     "stage4Title": "04 / VILLAGE DELIVERY & HARVEST",
@@ -43,8 +43,8 @@
   },
   "catalog": {
     "title": "Crop Protection Store",
-    "subtitle": "100% Genuine Batch-Verified Formulations • Farmer Discounted Prices",
-    "searchPlaceholder": "Search crop, pest, or chemical (e.g. Thrips, Mango)...",
+    "subtitle": "Bought from authorised distributors • Batch number on every bill",
+    "searchPlaceholder": "Search crop, pest, or spray...",
     "allCategories": "All Products",
     "insecticide": "Insecticides",
     "fungicide": "Fungicides",
@@ -138,7 +138,7 @@
   },
   "footer": {
     "licenseLabel": "AP State Agro Retail License",
-    "verifiedNotice": "Safety Notice: Keep pesticides locked away from children & cattle. Read CIB&RC leaflet before use."
+    "verifiedNotice": "Safety Notice: Keep pesticides locked away from children & cattle. Read product label leaflet before use."
   },
   "voice": {
     "micTitle": "Speak crop or pest name (Voice Search)",
@@ -154,12 +154,14 @@
     "humidity": "Humidity & ΔT",
     "rainRisk": "Next 4h Rain",
     "verdict": {
-      "good": "SAFE TO SPRAY NOW",
+      "good": "Good spraying conditions",
+      "nightHold": "Not now. Best spraying time is tomorrow morning",
       "caution": "CAUTION — HOLD SPRAY",
       "unsuitable": "DO NOT SPRAY NOW"
     },
     "reasons": {
-      "optimal": "Ideal wind (3–15 km/h), balanced ΔT (2–10°C) & zero imminent rain — chemical absorption will be strong.",
+      "optimal": "Ideal wind (3–15 km/h), balanced ΔT (2–10°C) & zero imminent rain — chemical absorption will be strong. Avoid spraying when bees are active on flowers.",
+      "nightHold": "Evening/night hours (6 PM – 6 AM IST). Wait for tomorrow morning daylight hours and avoid bee foraging hours.",
       "marginal": "Borderline wind, low humidity, or shower chance — hold spraying until conditions stabilize.",
       "deltaTLow": "Very high humidity (ΔT below 2°C) — droplets dry very slowly and may run off leaves.",
       "deltaTHigh": "Hot, dry air (ΔT above 10°C) — rapid evaporation reduces spray absorption.",

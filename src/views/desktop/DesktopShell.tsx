@@ -45,7 +45,7 @@ export function DesktopShell({ reducedMotion }: DesktopShellProps) {
   const isTe = i18n.language === 'te';
   const { totalCount, subtotalInr, setIsCartOpen } = useCart();
   const { customerUser, setCartLockPromptOpen } = useCustomer();
-  const { activeProducts: products, shopPhone, formattedPhone } = useInventory();
+  const { activeProducts: products, isLoading: productsLoading, shopPhone, formattedPhone } = useInventory();
   const searchInputId = useId();
 
   const [selectedCrop, setSelectedCrop] = useState<string>('all');
@@ -349,7 +349,18 @@ export function DesktopShell({ reducedMotion }: DesktopShellProps) {
           </div>
         </div>
 
-        {filteredProducts.length === 0 ? (
+        {productsLoading && products.length === 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" aria-label="Loading products">
+            {[0, 1, 2, 3, 4, 5].map((k) => (
+              <div key={k} className="agro-card rounded-2xl p-5 space-y-3 animate-pulse">
+                <div className="h-44 rounded-2xl bg-slate-200/80" />
+                <div className="h-4 w-2/3 rounded bg-slate-200" />
+                <div className="h-3 w-1/2 rounded bg-slate-200" />
+                <div className="h-10 rounded-xl bg-slate-200" />
+              </div>
+            ))}
+          </div>
+        ) : filteredProducts.length === 0 ? (
           <div className="agro-card rounded-3xl p-10 text-center text-slate-600">
             {t('catalog.noResults')}
           </div>
@@ -402,9 +413,11 @@ export function DesktopShell({ reducedMotion }: DesktopShellProps) {
             <p className="text-emerald-200">{isTe ? SHOP_CONFIG.hoursTe : SHOP_CONFIG.hoursEn}</p>
           </div>
           <div className="md:col-span-6 space-y-1.5 md:text-right">
-            <div className="font-mono-tech font-semibold text-amber-300">
-              {t('footer.licenseLabel')}: {SHOP_CONFIG.compliance.apRetailLicense}
-            </div>
+            {!SHOP_CONFIG.compliance.apRetailLicense.toUpperCase().includes('PENDING') && (
+              <div className="font-mono-tech font-semibold text-amber-300">
+                {t('footer.licenseLabel')}: {SHOP_CONFIG.compliance.apRetailLicense}
+              </div>
+            )}
             <p className="text-emerald-100/90">
               {isTe ? SHOP_CONFIG.compliance.actReferenceTe : SHOP_CONFIG.compliance.actReferenceEn}
             </p>

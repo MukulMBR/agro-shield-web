@@ -65,8 +65,8 @@ export const AGRO_PRODUCTS: AgroProduct[] = [
     phiDays: 21,
     safetyNoteEn: 'Avoid spraying during active honeybee foraging hours in flowering mango orchards.',
     safetyNoteTe: 'మామిడి పూత సమయంలో తేనెటీగలు తిరిగే వేళల్లో పిచికారీ చేయవద్దు.',
-    badgeEn: 'Mango & Chilli Top Pick',
-    badgeTe: 'మామిడి & మిరప బెస్ట్ సెల్లర్',
+    badgeEn: 'Popular for mango',
+    badgeTe: 'మామిడికి ప్రాచుర్యం',
     accentHex: '#FFB703',
     packs: [
       {
@@ -183,8 +183,8 @@ export const AGRO_PRODUCTS: AgroProduct[] = [
     phiDays: 14,
     safetyNoteEn: 'Follow label dose and spray timing carefully. Wear protective gloves and mask during application.',
     safetyNoteTe: 'సీసా లేబుల్‌పై ఉన్న మోతాదు మరియు సమయాన్ని తప్పనిసరిగా పాటించండి. పిచికారీ సమయంలో మాస్క్ మరియు గ్లౌజులు ధరించండి.',
-    badgeEn: 'Green Label • Long Residual',
-    badgeTe: 'గ్రీన్ లేబుల్ • దీర్ఘకాల రక్షణ',
+    badgeEn: 'Stem & Fruit Borer',
+    badgeTe: 'కాండం & కాయ తొలుచు పురుగు',
     accentHex: '#10B981',
     packs: [
       {
@@ -470,7 +470,7 @@ export const AGRO_PRODUCTS: AgroProduct[] = [
     activeIngredientTe: 'EDTA చీలేటెడ్ సూక్ష్మపోషకాల మిశ్రమం (ఆకు పిచికారీ)',
     category: 'bio',
     toxicity: 'green',
-    cibrcCode: 'FCO Micronutrient Mix',
+    cibrcCode: '',
     targetCrops: ['mango', 'banana', 'citrus', 'paddy', 'chilli'],
     targetPestsEn: ['Flower & Fruit Drop Control', 'Citrus Zinc Deficiency', 'Bunch Size Boost'],
     targetPestsTe: ['పూత & పిందె రాలడం నివారణ', 'బత్తాయి జింక్ లోపం', 'గెల & పండు నాణ్యత'],

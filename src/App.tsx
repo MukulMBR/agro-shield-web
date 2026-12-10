@@ -52,7 +52,7 @@ function ShellFallback() {
           <div>
             <h1 className="text-lg font-bold text-slate-900">Annapurna Agro Shield</h1>
             <p className="mt-1 text-xs font-medium text-emerald-800">
-              100% Genuine Crop Protection • Preparing Storefront...
+              Authorised Distributors • Preparing Storefront...
             </p>
           </div>
 

@@ -219,6 +219,25 @@
   animation: sheetSlideUp 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@keyframes oncePulseGlow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.5);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(21, 128, 61, 0);
+    transform: scale(1.015);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(21, 128, 61, 0);
+    transform: scale(1);
+  }
+}
+
+.animate-once-pulse {
+  animation: oncePulseGlow 950ms ease-out 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

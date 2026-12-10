@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
+  ArrowLeft,
   Calendar,
   CheckCircle2,
   Cloud,
@@ -437,63 +438,73 @@ export function AdminDrawer() {
   return (
     <div
       data-lenis-prevent
-      onClick={() => {
-        if (!editing) setIsAdminOpen(false);
-      }}
-      className="fixed inset-0 z-[1100] flex items-center justify-center bg-slate-950/65 backdrop-blur-xs sm:p-4 overscroll-contain"
+      className="fixed inset-0 z-[1100] flex h-screen w-screen flex-col bg-[#F6F8F4] text-slate-900 overscroll-contain animate-in fade-in duration-150"
     >
       <div
-        role="dialog"
+        role="region"
+        aria-label={isTe ? 'షాప్ యజమాని అడ్మిన్ పేజీ' : 'Store Admin Page'}
         data-lenis-prevent
-        onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full max-w-6xl sm:h-[94vh] sm:rounded-3xl sm:border sm:border-emerald-200 flex-col overflow-hidden bg-white text-slate-900 shadow-2xl overscroll-contain animate-in fade-in zoom-in-95 duration-200"
+        className="flex h-full w-full flex-col overflow-hidden bg-[#F6F8F4] text-slate-900 overscroll-contain"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-[#14532D] px-4 sm:px-5 py-3.5 sm:py-4 text-white">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <ShieldCheck className="h-5 w-5 shrink-0 text-amber-300" />
-            <div className="min-w-0">
-              <h3 className="truncate text-sm sm:text-base font-bold">
-                {isTe ? 'షాప్ యజమాని స్టోర్ మేనేజర్' : 'Shop Owner Inventory Manager'}
-              </h3>
-              <div className="flex items-center gap-1.5 text-[11px] text-emerald-200">
-                <Cloud className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">
-                  {syncMode === 'firebase'
-                    ? 'Firebase Live Cloud Sync (Global)'
-                    : 'Local Preview Mode (Add .env.local for Global Sync)'}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {isAdmin && (
+        {/* Full-Width Top Navigation Header */}
+        <div className="border-b border-emerald-950/15 bg-[#14532D] px-4 sm:px-6 py-3.5 text-white">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
-                onClick={() => (syncMode === 'firebase' ? logoutAdmin() : lockLocalAdmin())}
-                className="inline-flex items-center gap-1 rounded-lg bg-white/15 px-2.5 py-1.5 text-xs font-semibold hover:bg-white/25"
+                onClick={() => setIsAdminOpen(false)}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-white/15 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-white/25 cursor-pointer shrink-0"
               >
-                <LogOut className="h-3.5 w-3.5" />
-                <span>{isTe ? 'లాగ్ అవుట్' : 'Lock'}</span>
+                <ArrowLeft className="h-4 w-4" />
+                <span>{isTe ? 'స్టోర్‌కు తిరిగి వెళ్ళండి' : 'Back to Store'}</span>
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setIsAdminOpen(false)}
-              className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/15 hover:bg-white/25"
-              aria-label="Close admin panel"
-            >
-              <X className="h-5 w-5" />
-            </button>
+              <div className="hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10">
+                <ShieldCheck className="h-5 w-5 text-amber-300" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="truncate text-sm sm:text-base font-extrabold">
+                  {isTe ? 'షాప్ యజమాని అడ్మిన్ పేజీ' : 'Shop Owner Admin Console'}
+                </h3>
+                <div className="flex items-center gap-1.5 text-[11px] text-emerald-200">
+                  <Cloud className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">
+                    {syncMode === 'firebase'
+                      ? 'Firebase Live Cloud Sync (Global)'
+                      : 'Local Preview Mode (Add .env.local for Global Sync)'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => (syncMode === 'firebase' ? logoutAdmin() : lockLocalAdmin())}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-white/15 px-3 py-1.5 text-xs font-bold hover:bg-white/25 cursor-pointer"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>{isTe ? 'లాగ్ అవుట్' : 'Logout'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setIsAdminOpen(false)}
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 hover:bg-white/25 cursor-pointer"
+                aria-label="Close admin page"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           </div>
         </div>
 
         {/* Body */}
         <div
           data-lenis-prevent
-          className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-5"
+          className="flex-1 overflow-y-auto overscroll-contain"
         >
+          <div className="mx-auto max-w-7xl p-4 sm:p-6 space-y-5">
           {!isAdmin ? (
             <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-[#F6F8F4] p-6 space-y-4">
               <div className="flex items-center gap-2 text-emerald-900 font-bold text-lg">
@@ -1667,6 +1678,7 @@ export function AdminDrawer() {
               )}
             </>
           )}
+          </div>
         </div>
       </div>
     </div>

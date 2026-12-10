@@ -31,8 +31,8 @@ export const SHOP_CONFIG = {
     // Replace placeholder license numbers with official State Agriculture Dept Form III/VIII values before launch
     apRetailLicense: 'AP-KDP-NAND-FORM-VIII-PENDING-UPDATE',
     gstin: '37XXXXX0000X1Z5',
-    actReferenceEn: 'Operated under Insecticides Act, 1968 & Insecticides Rules, 1971. Only CIB&RC registered formulations sold with mandatory batch & expiry billing.',
-    actReferenceTe: 'క్రిమిసంహారక చట్టం 1968 & నియమాలు 1971 ప్రకారం నిర్వహించబడుతుంది. CIB&RC ఆమోదించిన మందులు మాత్రమే బ్యాచ్ మరియు గడువు తేదీ బిల్లుతో విక్రయించబడతాయి.',
+    actReferenceEn: 'Operated under Insecticides Act, 1968 & Insecticides Rules, 1971. Formulations sold with mandatory batch & expiry billing.',
+    actReferenceTe: 'క్రిమిసంహారక చట్టం 1968 & నియమాలు 1971 ప్రకారం నిర్వహించబడుతుంది. బ్యాచ్ మరియు గడువు తేదీ బిల్లుతో మాత్రమే విక్రయించబడతాయి.',
   },
   deliveryZones: [
     {

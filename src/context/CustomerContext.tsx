@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
 import {
   auth,
   db,
@@ -35,7 +35,55 @@ export interface CustomerProfile {
   updatedAt: string;
 }
 
+export interface CustomerOrderItem {
+  productId: string;
+  nameEn: string;
+  nameTe: string;
+  sizeLabel: string;
+  quantity: number;
+  priceInr: number;
+}
+
+export interface CustomerOrderRecord {
+  id: string;
+  createdAt: string;
+  fulfillment: 'cod' | 'pickup';
+  farmerName: string;
+  farmerPhone: string;
+  village: string;
+  houseAddress?: string;
+  pincode?: string;
+  addressTag?: 'Home' | 'Farm' | 'Other';
+  mapPinUrl?: string;
+  paymentStatus: string;
+  subtotalInr: number;
+  deliveryFee: number;
+  totalPayable: number;
+  whatsappUrl: string;
+  items: CustomerOrderItem[];
+}
+
 const CUSTOMER_STORAGE_PREFIX = 'annapurna_customer_profile_v1_';
+const ORDERS_STORAGE_PREFIX = 'annapurna_customer_orders_v1_';
+
+function readCachedOrders(uid: string): CustomerOrderRecord[] {
+  try {
+    const raw = localStorage.getItem(`${ORDERS_STORAGE_PREFIX}${uid}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as CustomerOrderRecord[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeCachedOrders(uid: string, list: CustomerOrderRecord[]) {
+  try {
+    localStorage.setItem(`${ORDERS_STORAGE_PREFIX}${uid}`, JSON.stringify(list.slice(0, 30)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 function readCachedProfile(uid: string): CustomerProfile | null {
   try {
@@ -76,6 +124,8 @@ interface CustomerContextValue {
   openAuthModal: (reason?: 'default' | 'cart') => void;
   cartLockPromptOpen: boolean;
   setCartLockPromptOpen: (open: boolean) => void;
+  orders: CustomerOrderRecord[];
+  recordOrder: (order: CustomerOrderRecord) => Promise<void>;
   saveCustomerProfile: (
     data: {
       name: string;
@@ -99,6 +149,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   const [isAuthModalOpen, setIsAuthModalOpenState] = useState(false);
   const [authPromptReason, setAuthPromptReason] = useState<'default' | 'cart'>('default');
   const [cartLockPromptOpen, setCartLockPromptOpen] = useState(false);
+  const [orders, setOrders] = useState<CustomerOrderRecord[]>([]);
   const [flyBalls, setFlyBalls] = useState<FlyBallPayload[]>([]);
 
   const setIsAuthModalOpen = useCallback((open: boolean) => {
@@ -180,10 +231,34 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       setCustomerUser(user);
       if (!user) {
         setProfile(null);
+        setOrders([]);
         setIsLoading(false);
         return;
       }
       await fetchAndMergeProfile(user);
+
+      // Load customer order history from Firestore + local cache
+      const cachedOrders = readCachedOrders(user.uid);
+      if (db) {
+        try {
+          const snap = await getDocs(collection(db, 'customers', user.uid, 'orders'));
+          const remoteOrders = snap.docs.map((d) => d.data() as CustomerOrderRecord);
+          const mergedMap = new Map<string, CustomerOrderRecord>();
+          [...cachedOrders, ...remoteOrders].forEach((o) => {
+            if (o?.id) mergedMap.set(o.id, o);
+          });
+          const sorted = Array.from(mergedMap.values()).sort((a, b) =>
+            b.createdAt.localeCompare(a.createdAt)
+          );
+          writeCachedOrders(user.uid, sorted);
+          setOrders(sorted);
+        } catch {
+          setOrders(cachedOrders);
+        }
+      } else {
+        setOrders(cachedOrders);
+      }
+
       setIsLoading(false);
     });
 
@@ -245,10 +320,31 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     [customerUser, launchAccountFly, profile]
   );
 
+  const recordOrder = useCallback(
+    async (order: CustomerOrderRecord) => {
+      const uid = auth?.currentUser?.uid || customerUser?.uid;
+      if (!uid) return;
+      setOrders((prev) => {
+        const next = [order, ...prev.filter((o) => o.id !== order.id)];
+        writeCachedOrders(uid, next);
+        return next;
+      });
+      if (db) {
+        try {
+          await setDoc(doc(db, 'customers', uid, 'orders', order.id), order, { merge: true });
+        } catch {
+          // Local cache keeps order history available offline
+        }
+      }
+    },
+    [customerUser]
+  );
+
   const signOutCustomer = useCallback(async () => {
     await logoutCustomer();
     setCustomerUser(null);
     setProfile(null);
+    setOrders([]);
   }, []);
 
   const hasValidMobile = Boolean(profile?.phone && isValidIndianMobile10(profile.phone));
@@ -270,6 +366,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       openAuthModal,
       cartLockPromptOpen,
       setCartLockPromptOpen,
+      orders,
+      recordOrder,
       saveCustomerProfile,
       syncAfterLogin,
       launchAccountFly,
@@ -286,6 +384,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       authPromptReason,
       openAuthModal,
       cartLockPromptOpen,
+      orders,
+      recordOrder,
       saveCustomerProfile,
       syncAfterLogin,
       launchAccountFly,

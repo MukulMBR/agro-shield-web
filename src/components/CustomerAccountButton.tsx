@@ -5,17 +5,31 @@ import { useInventory } from '../context/InventoryContext';
 
 export function CustomerAccountButton({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
-  const { profile, isVerifiedCustomer, needsMandatoryMobile, setIsAuthModalOpen } = useCustomer();
+  const {
+    customerUser,
+    profile,
+    isVerifiedCustomer,
+    needsMandatoryMobile,
+    setIsAuthModalOpen,
+  } = useCustomer();
   const { isAdmin, setIsAdminOpen } = useInventory();
 
-  const heightCls = compact ? 'min-h-[36px] px-2.5 text-[11px]' : 'min-h-[42px] px-3.5 text-xs';
+  const heightCls = compact ? 'min-h-[38px] px-2.5 text-[11px]' : 'min-h-[42px] px-3.5 text-xs';
+
+  const displayName =
+    profile?.name?.trim() ||
+    customerUser?.displayName?.trim() ||
+    customerUser?.email?.split('@')[0] ||
+    (compact ? 'Account' : 'My Account');
+
+  const compactFirstName = displayName.split(/\s+/)[0] || displayName;
 
   const adminShortcut = isAdmin ? (
     <button
       type="button"
       onClick={() => setIsAdminOpen(true)}
       className={`inline-flex ${heightCls} items-center gap-1.5 rounded-xl border border-amber-400 bg-amber-100 font-extrabold text-amber-950 transition hover:bg-amber-200 cursor-pointer whitespace-nowrap`}
-      title="Open Admin Dashboard"
+      title="Open Admin Page"
     >
       <Settings2 className="h-3.5 w-3.5 shrink-0 text-amber-800" />
       <span>{compact ? 'Admin' : 'Admin Page'}</span>
@@ -23,7 +37,6 @@ export function CustomerAccountButton({ compact = false }: { compact?: boolean }
   ) : null;
 
   if (isVerifiedCustomer && profile) {
-    const label = compact ? `+91 ${profile.phone.slice(-4)}` : `+91 ${profile.phone}`;
     return (
       <div className="inline-flex items-center gap-1.5">
         {adminShortcut}
@@ -31,7 +44,7 @@ export function CustomerAccountButton({ compact = false }: { compact?: boolean }
           type="button"
           data-account-target="true"
           onClick={() => setIsAuthModalOpen(true)}
-          title={`+91 ${profile.phone}`}
+          title={`${displayName} • My Orders`}
           className={`inline-flex ${heightCls} items-center gap-1.5 rounded-xl border font-bold transition cursor-pointer ${
             compact
               ? 'border-emerald-500/50 bg-emerald-800 text-[#FDE047] hover:bg-emerald-700'
@@ -39,7 +52,9 @@ export function CustomerAccountButton({ compact = false }: { compact?: boolean }
           }`}
         >
           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#16A34A]" />
-          <span className="font-mono-tech whitespace-nowrap">{label}</span>
+          <span className="max-w-[82px] sm:max-w-[130px] truncate">
+            {compact ? compactFirstName : displayName}
+          </span>
         </button>
       </div>
     );

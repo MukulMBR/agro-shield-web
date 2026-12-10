@@ -8,7 +8,12 @@ import {
   buildWhatsAppOrderUrl,
 } from './agroCalc';
 import { classifyViewport } from '../hooks/useViewportMode';
-import { evaluateSprayCondition, selectDaylightSpraySlots } from '../components/SprayWeatherCard';
+import {
+  evaluateSprayCondition,
+  isIndiaNightSprayWindow,
+  resolveSprayVerdictWithClock,
+  selectDaylightSpraySlots,
+} from '../components/SprayWeatherCard';
 import { checkTankCompatibility } from '../components/TankMixChecker';
 import { isValidIndianMobile10, normalizeIndianMobile10 } from '../services/firebase';
 import {
@@ -389,5 +394,29 @@ describe('Customer Mandatory Indian Mobile Validation', () => {
     expect(decoded).toContain('Address (Home): H.No 4-12, Main Road - 516150');
     expect(decoded).toContain('Location Pin: https://maps.google.com/?q=14.470000,78.820000');
     expect(decoded).toContain('Pay on Delivery (Online UPI skipped for now)');
+  });
+});
+
+describe('Night Spray Hold Logic & Safe Claim Copy', () => {
+  it('blocks Safe spray verdict between 6 PM and 6 AM IST', () => {
+    const nightMs = new Date('2026-12-10T21:30:00+05:30').getTime();
+    const dayMs = new Date('2026-12-10T08:30:00+05:30').getTime();
+    expect(isIndiaNightSprayWindow(nightMs)).toBe(true);
+    expect(isIndiaNightSprayWindow(dayMs)).toBe(false);
+
+    const goodBase = evaluateSprayCondition(27.5, 56, 8.8, 0, 5, 6.2);
+    expect(resolveSprayVerdictWithClock(goodBase, nightMs)).toEqual({
+      status: 'caution',
+      verdictKey: 'nightHold',
+      reasonKey: 'nightHold',
+    });
+    expect(resolveSprayVerdictWithClock(goodBase, dayMs).verdictKey).toBe('good');
+  });
+
+  it('removes unsupported claims and conflicting badges from catalog seeds', () => {
+    const imida = AGRO_PRODUCTS.find((p) => p.id === 'imi-178')!;
+    const chloran = AGRO_PRODUCTS.find((p) => p.id === 'chloran-185')!;
+    expect(imida.badgeEn).toBe('Popular for mango');
+    expect(chloran.badgeEn).not.toContain('Long Residual');
   });
 });

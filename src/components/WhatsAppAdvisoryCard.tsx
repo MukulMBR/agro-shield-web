@@ -181,7 +181,7 @@ export function WhatsAppAdvisoryCard() {
         href={whatsappHref}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-4 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-[#15803D] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#166534]"
+        className="animate-once-pulse mt-4 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-[#15803D] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#166534]"
       >
         <MessageCircle className="h-5 w-5" />
         <span>{t('advisory.sendBtn')}</span>
