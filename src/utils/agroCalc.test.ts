@@ -15,6 +15,7 @@ import {
   selectDaylightSpraySlots,
 } from '../components/SprayWeatherCard';
 import { checkTankCompatibility } from '../components/TankMixChecker';
+import { lookupProductBatch } from '../components/BatchVerifyCard';
 import { isValidIndianMobile10, normalizeIndianMobile10 } from '../services/firebase';
 import {
   filterActiveProducts,
@@ -418,5 +419,18 @@ describe('Night Spray Hold Logic & Safe Claim Copy', () => {
     const chloran = AGRO_PRODUCTS.find((p) => p.id === 'chloran-185')!;
     expect(imida.badgeEn).toBe('Popular for mango');
     expect(chloran.badgeEn).not.toContain('Long Residual');
+  });
+
+  it('verifies printed pack batch codes against active, expired, and unknown batches', () => {
+    const active = lookupProductBatch(AGRO_PRODUCTS, 'demo-imi-101', '2026-12-10');
+    expect(active.status).toBe('active');
+    expect(active.product?.id).toBe('imi-178');
+    expect(active.pack?.sizeLabel).toBe('100 ml');
+
+    const expired = lookupProductBatch(AGRO_PRODUCTS, 'DEMO-IMI-101', '2027-03-01');
+    expect(expired.status).toBe('expired');
+
+    const missing = lookupProductBatch(AGRO_PRODUCTS, 'FAKE-999', '2026-12-10');
+    expect(missing.status).toBe('not_found');
   });
 });

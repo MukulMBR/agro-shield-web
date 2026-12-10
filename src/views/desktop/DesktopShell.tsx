@@ -27,6 +27,7 @@ import { CropIcon } from '../../components/CropIcon';
 import { CustomerAccountButton } from '../../components/CustomerAccountButton';
 import { SprayWeatherCard } from '../../components/SprayWeatherCard';
 import { TankMixChecker } from '../../components/TankMixChecker';
+import { BatchVerifyCard } from '../../components/BatchVerifyCard';
 import { IndiaPhoneLink } from '../../components/IndiaPhoneBadge';
 import { hasProductSellablePack } from '../../utils/batchExpiry';
 
@@ -405,6 +406,7 @@ export function DesktopShell({ reducedMotion }: DesktopShellProps) {
           <SprayWeatherCard />
           <TankMixChecker />
         </div>
+        <BatchVerifyCard />
       </section>
 
       {/* WhatsApp Crop Photo Advisory */}

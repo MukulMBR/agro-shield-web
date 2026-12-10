@@ -128,6 +128,9 @@ export function SmartDropdown({
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                   <input
+                    id={`${id}-filter`}
+                    name="dropdownFilter"
+                    aria-label="Type to filter"
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}

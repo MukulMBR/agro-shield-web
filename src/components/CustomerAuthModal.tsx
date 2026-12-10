@@ -378,7 +378,7 @@ export function CustomerAuthModal() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#14261C] mb-1">
+                <label htmlFor="auth-mandatory-mobile" className="block text-xs font-bold text-[#14261C] mb-1">
                   {t('account.mobileLabel')} *
                 </label>
                 <div className="flex items-center rounded-xl border border-emerald-300 bg-white focus-within:border-[#1B4332] overflow-hidden">
@@ -386,6 +386,8 @@ export function CustomerAuthModal() {
                     +91
                   </span>
                   <input
+                    id="auth-mandatory-mobile"
+                    name="mandatoryMobile"
                     type="tel"
                     required
                     inputMode="numeric"
@@ -399,10 +401,12 @@ export function CustomerAuthModal() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#14261C] mb-1">
+                <label htmlFor="auth-farmer-name" className="block text-xs font-bold text-[#14261C] mb-1">
                   {t('account.farmerNameLabel')}
                 </label>
                 <input
+                  id="auth-farmer-name"
+                  name="farmerName"
                   type="text"
                   value={farmerName}
                   onChange={(e) => setFarmerName(e.target.value)}
@@ -412,10 +416,12 @@ export function CustomerAuthModal() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#14261C] mb-1">
+                <label htmlFor="auth-village" className="block text-xs font-bold text-[#14261C] mb-1">
                   {t('account.villageLabel')}
                 </label>
                 <input
+                  id="auth-village"
+                  name="village"
                   type="text"
                   value={village}
                   onChange={(e) => setVillage(e.target.value)}
@@ -633,7 +639,7 @@ export function CustomerAuthModal() {
                   {!otpConfirmation ? (
                     <form onSubmit={handleSendOtp} className="space-y-3">
                       <div>
-                        <label className="block text-xs font-bold text-[#14261C] mb-1">
+                        <label htmlFor="auth-phone-otp" className="block text-xs font-bold text-[#14261C] mb-1">
                           {t('account.mobileLabel')}
                         </label>
                         <div className="flex items-center rounded-xl border border-emerald-300 bg-white focus-within:border-[#1B4332] overflow-hidden">
@@ -641,6 +647,8 @@ export function CustomerAuthModal() {
                             +91
                           </span>
                           <input
+                            id="auth-phone-otp"
+                            name="phoneOtpInput"
                             type="tel"
                             required
                             inputMode="numeric"
@@ -664,10 +672,12 @@ export function CustomerAuthModal() {
                   ) : (
                     <form onSubmit={handleVerifyOtp} className="space-y-3">
                       <div>
-                        <label className="block text-xs font-bold text-[#14261C] mb-1">
+                        <label htmlFor="auth-otp-code" className="block text-xs font-bold text-[#14261C] mb-1">
                           {t('account.otpLabel')} (+91 {normalizeIndianMobile10(phoneInput)})
                         </label>
                         <input
+                          id="auth-otp-code"
+                          name="otpCode"
                           type="text"
                           required
                           inputMode="numeric"
@@ -755,10 +765,12 @@ export function CustomerAuthModal() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#14261C] mb-1">
+                    <label htmlFor="auth-email" className="block text-xs font-bold text-[#14261C] mb-1">
                       {t('account.emailLabel')}
                     </label>
                     <input
+                      id="auth-email"
+                      name="authEmail"
                       type="email"
                       required
                       value={emailInput}
@@ -769,10 +781,12 @@ export function CustomerAuthModal() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#14261C] mb-1">
+                    <label htmlFor="auth-password" className="block text-xs font-bold text-[#14261C] mb-1">
                       {t('account.passwordLabel')}
                     </label>
                     <input
+                      id="auth-password"
+                      name="authPassword"
                       type="password"
                       required
                       minLength={6}

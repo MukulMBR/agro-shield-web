@@ -274,8 +274,8 @@ export function SprayWeatherCard() {
             <Droplets className="h-3.5 w-3.5 text-emerald-700" />
             <span>{t('weather.humidity')}</span>
           </div>
-          <div className="mt-1 font-mono-tech text-lg font-bold text-slate-900">
-            {weather.rh}% <span className="text-xs text-slate-500">(ΔT {weather.deltaT}°)</span>
+          <div className="mt-1 whitespace-nowrap font-mono-tech text-base sm:text-[17px] font-bold text-slate-900">
+            {weather.rh}% <span className="text-[11px] font-semibold text-slate-500">(ΔT {weather.deltaT}°)</span>
           </div>
         </div>
 

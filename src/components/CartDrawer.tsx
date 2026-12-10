@@ -15,6 +15,7 @@ import {
   Minus,
   PackageCheck,
   Plus,
+  RotateCcw,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
@@ -48,9 +49,9 @@ export function CartDrawer() {
   const { t, i18n } = useTranslation();
   const isTe = i18n.language === 'te';
   const lang = isTe ? 'te' : 'en';
-  const { items, subtotalInr, updateQty, clearCart, recheckCart, isCartOpen, setIsCartOpen } = useCart();
+  const { items, subtotalInr, addItem, updateQty, clearCart, recheckCart, isCartOpen, setIsCartOpen } = useCart();
   const { customerUser, profile, isVerifiedCustomer, setIsAuthModalOpen, orders, recordOrder } = useCustomer();
-  const { whatsappDigits, formattedPhone } = useInventory();
+  const { activeProducts, whatsappDigits, formattedPhone } = useInventory();
 
   const nameId = useId();
   const phoneId = useId();
@@ -432,15 +433,35 @@ export function CartDrawer() {
                               {ord.village ? ` • ${ord.village}` : ''}
                             </div>
                           </div>
-                          <a
-                            href={ord.whatsappUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-xl bg-[#16A34A] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#15803D]"
-                          >
-                            <MessageCircle className="h-3.5 w-3.5" />
-                            <span>WhatsApp</span>
-                          </a>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                ord.items.forEach((it) => {
+                                  const prod = activeProducts.find((p) => p.id === it.productId);
+                                  const pk = prod?.packs.find((p) => p.sizeLabel === it.sizeLabel);
+                                  if (prod && pk) {
+                                    addItem(prod, pk, it.quantity);
+                                  }
+                                });
+                                setShowOrdersTab(false);
+                                setStep('cart');
+                              }}
+                              className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-[#1B4332] hover:bg-emerald-50 cursor-pointer"
+                            >
+                              <RotateCcw className="h-3 w-3" />
+                              <span>{isTe ? 'మళ్ళీ ఆర్డర్' : 'Reorder'}</span>
+                            </button>
+                            <a
+                              href={ord.whatsappUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded-xl bg-[#16A34A] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#15803D]"
+                            >
+                              <MessageCircle className="h-3.5 w-3.5" />
+                              <span>WhatsApp</span>
+                            </a>
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -688,6 +709,9 @@ export function CartDrawer() {
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <input
+                          id={`${nameId}-pickup`}
+                          name="pickupFarmerName"
+                          aria-label={t('cart.farmerName')}
                           type="text"
                           value={farmerName}
                           onChange={(e) => setFarmerName(e.target.value)}
@@ -695,6 +719,9 @@ export function CartDrawer() {
                           className="w-full min-h-[42px] rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
                         />
                         <input
+                          id={`${phoneId}-pickup`}
+                          name="pickupFarmerPhone"
+                          aria-label={t('cart.farmerPhone')}
                           type="tel"
                           value={farmerPhone}
                           onChange={(e) => setFarmerPhone(e.target.value)}

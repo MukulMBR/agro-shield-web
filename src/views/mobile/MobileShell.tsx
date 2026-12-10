@@ -35,6 +35,7 @@ import { CustomerAccountButton } from '../../components/CustomerAccountButton';
 import { CropIcon } from '../../components/CropIcon';
 import { SprayWeatherCard } from '../../components/SprayWeatherCard';
 import { TankMixChecker } from '../../components/TankMixChecker';
+import { BatchVerifyCard } from '../../components/BatchVerifyCard';
 import { MobileFilterBar } from '../../components/MobileFilterBar';
 import { IMAGE_BLUR_PLACEHOLDERS } from '../../data/imagePlaceholders';
 import { hasProductSellablePack } from '../../utils/batchExpiry';
@@ -377,6 +378,7 @@ export function MobileShell({ reducedMotion }: MobileShellProps) {
             />
             <SprayWeatherCard />
             <TankMixChecker />
+            <BatchVerifyCard />
           </div>
         )}
 
@@ -465,7 +467,10 @@ export function MobileShell({ reducedMotion }: MobileShellProps) {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setTab(item.id)}
+                onClick={() => {
+                  setTab(item.id);
+                  window.scrollTo({ top: 0, behavior: 'auto' });
+                }}
                 className={`relative flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-bold transition-all duration-200 ${
                   active ? 'text-[#15803D] bg-emerald-50/75' : 'text-slate-500 hover:text-slate-800'
                 }`}
