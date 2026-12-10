@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   BadgeCheck,
@@ -54,7 +54,20 @@ export function MobileShell({ reducedMotion }: MobileShellProps) {
   const mobileSearchId = useId();
 
   const [tab, setTab] = useState<MobileTab>('home');
-  const [selectedCrop, setSelectedCrop] = useState<string>('all');
+  const [selectedCrop, setSelectedCrop] = useState<string>(() => {
+    try {
+      return localStorage.getItem('annapurna_last_crop_v1') || 'all';
+    } catch {
+      return 'all';
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('annapurna_last_crop_v1', selectedCrop);
+    } catch {
+      // Ignore storage quota issues
+    }
+  }, [selectedCrop]);
   const [selectedCat, setSelectedCat] = useState<'all' | ProductCategory>('all');
   const [query, setQuery] = useState('');
   const [calcProductId, setCalcProductId] = useState(products[0]?.id || 'imi-178');

@@ -289,22 +289,63 @@ export function SprayWeatherCard() {
       </div>
 
       {weather.hourlySlots.length > 0 && (
-        <div className="space-y-1.5 pt-1">
-          <div className="text-[11px] font-bold text-slate-500">
-            {isTe ? 'రాబోయే పగటి గంటలు (ఉ. 6:00 – సా. 6:00):' : 'Upcoming daylight hours (6 AM – 6 PM):'}
+        <div className="space-y-2 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-slate-600">
+            <span>
+              {isTe ? 'రాబోయే పగటి గంటలు (ఉ. 6:00 – సా. 6:00):' : 'Best Time to Spray (6 AM – 6 PM):'}
+            </span>
+            <span className="flex items-center gap-2 text-[10px] font-semibold text-slate-500">
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                {isTe ? 'మంచిది' : 'Best'}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 rounded-full bg-amber-500" />
+                {isTe ? 'జాగ్రత్త' : 'Caution'}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 rounded-full bg-rose-500" />
+                {isTe ? 'వద్దు' : 'Avoid'}
+              </span>
+            </span>
           </div>
           <div className="flex flex-wrap gap-2">
-            {weather.hourlySlots.map((slot) => (
-              <div
-                key={slot.time}
-                className="flex-1 min-w-[90px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-center text-[11px]"
-              >
-                <div className="font-mono-tech font-bold text-slate-800">{slot.time}</div>
-                <div className="text-slate-600">
-                  {slot.temp}°C • {slot.wind} km/h • {slot.rainProb}%
+            {weather.hourlySlots.map((slot) => {
+              const slotEval = evaluateSprayCondition(
+                slot.temp,
+                weather.rh,
+                slot.wind,
+                0,
+                slot.rainProb,
+                weather.deltaT
+              );
+              const slotTheme =
+                slotEval.status === 'good'
+                  ? 'border-emerald-300 bg-emerald-50/60'
+                  : slotEval.status === 'caution'
+                  ? 'border-amber-300 bg-amber-50/70'
+                  : 'border-rose-300 bg-rose-50/70';
+              const dotColor =
+                slotEval.status === 'good'
+                  ? 'bg-emerald-500'
+                  : slotEval.status === 'caution'
+                  ? 'bg-amber-500'
+                  : 'bg-rose-500';
+              return (
+                <div
+                  key={slot.time}
+                  className={`flex-1 min-w-[96px] rounded-xl border px-3 py-2 text-center text-[11px] ${slotTheme}`}
+                >
+                  <div className="inline-flex items-center justify-center gap-1.5 font-mono-tech font-bold text-slate-800">
+                    <span className={`h-2 w-2 rounded-full ${dotColor}`} aria-hidden="true" />
+                    <span>{slot.time}</span>
+                  </div>
+                  <div className="text-slate-600 mt-0.5">
+                    {slot.temp}°C • {slot.wind} km/h • {slot.rainProb}%
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Calculator, Check, Plus, ShieldCheck } from 'lucide-react';
+import { Calculator, Check, Plus, ShieldCheck, Volume2 } from 'lucide-react';
 import { PRODUCT_IMAGES, type AgroProduct } from '../data/products';
 import { ToxicityBadge } from './ToxicityBadge';
 import { ProductBottleSvg } from './ProductBottleSvg';
 import { useCart } from '../context/CartContext';
 import { IMAGE_BLUR_PLACEHOLDERS, toWebpUrl } from '../data/imagePlaceholders';
 import { formatExpiryDate, getSellFirstBatch, hasVerifiedCibrcRegistration, isPackInStock } from '../utils/batchExpiry';
+import { speakCropText } from '../utils/speech';
 
 interface ProductCardProps {
   product: AgroProduct;
@@ -46,6 +47,15 @@ export function ProductCard({
     addItem(product, selectedPack, 1, e.currentTarget);
     setJustAdded(true);
     setTimeout(() => setJustAdded(false), 1200);
+  };
+
+  const handleSpeakProduct = () => {
+    const name = isTe ? product.nameTe : product.nameEn;
+    const dose = isTe ? product.dosagePerAcreTe : product.dosagePerAcreEn;
+    const speechText = isTe
+      ? `${name}. మోతాదు: ${dose}. కోత విరామం: ${product.phiDays} ${product.phiDays === 1 ? t('catalog.day') : t('catalog.days')}.`
+      : `${name}. Dose: ${dose}. Harvest waiting period: ${product.phiDays} ${product.phiDays === 1 ? t('catalog.day') : t('catalog.days')}.`;
+    speakCropText(speechText, isTe);
   };
 
   const phiUnit = product.phiDays === 1 ? t('catalog.day') : t('catalog.days');
@@ -219,13 +229,23 @@ export function ProductCard({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleSpeakProduct}
+              title={t('voice.readDose')}
+              aria-label={t('voice.readDose')}
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-emerald-800 transition hover:bg-emerald-50 cursor-pointer"
+            >
+              <Volume2 className="h-4 w-4" />
+            </button>
+
             <button
               type="button"
               onClick={() => onQuickCalculate(product.id)}
               title={t('catalog.calcDose')}
               aria-label={t('catalog.calcDose')}
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-emerald-700/30 bg-emerald-50 px-2.5 text-emerald-800 transition hover:bg-emerald-100"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-emerald-700/30 bg-emerald-50 px-2.5 text-emerald-800 transition hover:bg-emerald-100 cursor-pointer"
             >
               <Calculator className="h-4 w-4" />
             </button>

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useId, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Lock,
@@ -44,11 +44,24 @@ export function DesktopShell({ reducedMotion }: DesktopShellProps) {
   const { t, i18n } = useTranslation();
   const isTe = i18n.language === 'te';
   const { totalCount, subtotalInr, setIsCartOpen } = useCart();
-  const { customerUser, setCartLockPromptOpen } = useCustomer();
+  const { customerUser, lowDataMode, setCartLockPromptOpen } = useCustomer();
   const { activeProducts: products, isLoading: productsLoading, shopPhone, formattedPhone } = useInventory();
   const searchInputId = useId();
 
-  const [selectedCrop, setSelectedCrop] = useState<string>('all');
+  const [selectedCrop, setSelectedCrop] = useState<string>(() => {
+    try {
+      return localStorage.getItem('annapurna_last_crop_v1') || 'all';
+    } catch {
+      return 'all';
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('annapurna_last_crop_v1', selectedCrop);
+    } catch {
+      // Ignore storage quota issues
+    }
+  }, [selectedCrop]);
   const [selectedCat, setSelectedCat] = useState<'all' | ProductCategory>('all');
   const [query, setQuery] = useState('');
   const [calcProductId, setCalcProductId] = useState(products[0]?.id || 'imi-178');
@@ -189,24 +202,26 @@ export function DesktopShell({ reducedMotion }: DesktopShellProps) {
         reducedMotion={reducedMotion}
       />
 
-      {/* Interactive 360° 3D Product Inspector */}
-      <Suspense
-        fallback={
-          <section className="mx-auto max-w-7xl px-6 py-4">
-            <div className="agro-card-soft rounded-3xl p-6 min-h-[340px] flex items-center justify-center text-sm font-semibold text-emerald-800 animate-pulse">
-              Loading 360° Bottle Inspector...
-            </div>
-          </section>
-        }
-      >
-        <InteractiveBottleStudio
-          reducedMotion={reducedMotion}
-          onQuickCalculate={(id) => {
-            setCalcProductId(id);
-            scrollTo('calculator-section');
-          }}
-        />
-      </Suspense>
+      {/* Interactive 360° 3D Product Inspector (skipped in Low-Data Mode to save ~550 KB WebGL download) */}
+      {!lowDataMode && (
+        <Suspense
+          fallback={
+            <section className="mx-auto max-w-7xl px-6 py-4">
+              <div className="agro-card-soft rounded-3xl p-6 min-h-[340px] flex items-center justify-center text-sm font-semibold text-emerald-800 animate-pulse">
+                Loading 360° Bottle Inspector...
+              </div>
+            </section>
+          }
+        >
+          <InteractiveBottleStudio
+            reducedMotion={reducedMotion}
+            onQuickCalculate={(id) => {
+              setCalcProductId(id);
+              scrollTo('calculator-section');
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Crop Selection Strip with Real Botanical Icons */}
       <section className="mx-auto max-w-7xl px-6 py-6">

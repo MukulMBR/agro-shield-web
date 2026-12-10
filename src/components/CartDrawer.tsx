@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
@@ -33,8 +33,13 @@ import { buildWhatsAppOrderUrl, findDeliveryZoneForVillage } from '../utils/agro
 import { IndianFlagSvg } from './IndiaPhoneBadge';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { toWebpUrl } from '../data/imagePlaceholders';
-import { AddressMapPickerModal, type PickedMapAddress } from './AddressMapPickerModal';
+import type { PickedMapAddress } from './AddressMapPickerModal';
 import { isValidIndianMobile10 } from '../services/firebase';
+
+const AddressMapPickerModal = lazy(() =>
+  import('./AddressMapPickerModal').then((m) => ({ default: m.AddressMapPickerModal }))
+);
+const LAST_VILLAGE_KEY = 'annapurna_last_village_v1';
 
 type CheckoutStep = 'cart' | 'address' | 'payment' | 'confirmed';
 type AddressTag = 'Home' | 'Farm' | 'Other';
@@ -62,7 +67,13 @@ export function CartDrawer() {
   const [farmerPhone, setFarmerPhone] = useState('');
   const [houseNo, setHouseNo] = useState('');
   const [street, setStreet] = useState('');
-  const [village, setVillage] = useState('');
+  const [village, setVillage] = useState(() => {
+    try {
+      return localStorage.getItem(LAST_VILLAGE_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
   const [pincode, setPincode] = useState('');
   const [addressTag, setAddressTag] = useState<AddressTag>('Home');
   const [mapPinUrl, setMapPinUrl] = useState('');
@@ -80,6 +91,15 @@ export function CartDrawer() {
     if (profile.phone && !farmerPhone) setFarmerPhone(profile.phone);
     if (profile.village && !village) setVillage(profile.village);
   }, [profile, farmerName, farmerPhone, village]);
+
+  useEffect(() => {
+    if (!village.trim()) return;
+    try {
+      localStorage.setItem(LAST_VILLAGE_KEY, village.trim());
+    } catch {
+      // Ignore storage quota issues
+    }
+  }, [village]);
 
   const handleClose = () => {
     setIsCartOpen(false);
@@ -1039,11 +1059,15 @@ export function CartDrawer() {
         </div>
       </div>
 
-      <AddressMapPickerModal
-        open={mapPickerOpen}
-        onClose={() => setMapPickerOpen(false)}
-        onConfirm={handleApplyMapAddress}
-      />
+      {mapPickerOpen && (
+        <Suspense fallback={null}>
+          <AddressMapPickerModal
+            open={mapPickerOpen}
+            onClose={() => setMapPickerOpen(false)}
+            onConfirm={handleApplyMapAddress}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

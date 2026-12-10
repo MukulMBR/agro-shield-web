@@ -245,3 +245,10 @@
     scroll-behavior: auto !important;
   }
 }
+
+html[data-low-data="true"] *,
+html[data-low-data="true"] *::before,
+html[data-low-data="true"] *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}

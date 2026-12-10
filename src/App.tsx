@@ -1,14 +1,10 @@
 import { lazy, Suspense, useEffect } from 'react';
 import Lenis from 'lenis';
 import './i18n';
-import { CartProvider } from './context/CartContext';
-import { CustomerProvider } from './context/CustomerContext';
-import { InventoryProvider } from './context/InventoryContext';
+import { CartProvider, useCart } from './context/CartContext';
+import { CustomerProvider, useCustomer } from './context/CustomerContext';
+import { InventoryProvider, useInventory } from './context/InventoryContext';
 import { useViewportMode } from './hooks/useViewportMode';
-import { CartDrawer } from './components/CartDrawer';
-import { CartLoginPromptModal } from './components/CartLoginPromptModal';
-import { CustomerAuthModal } from './components/CustomerAuthModal';
-import { AdminDrawer } from './components/AdminDrawer';
 
 const DesktopShell = lazy(() =>
   import('./views/desktop/DesktopShell').then((m) => ({ default: m.DesktopShell }))
@@ -16,6 +12,33 @@ const DesktopShell = lazy(() =>
 const MobileShell = lazy(() =>
   import('./views/mobile/MobileShell').then((m) => ({ default: m.MobileShell }))
 );
+const CartDrawer = lazy(() =>
+  import('./components/CartDrawer').then((m) => ({ default: m.CartDrawer }))
+);
+const CartLoginPromptModal = lazy(() =>
+  import('./components/CartLoginPromptModal').then((m) => ({ default: m.CartLoginPromptModal }))
+);
+const CustomerAuthModal = lazy(() =>
+  import('./components/CustomerAuthModal').then((m) => ({ default: m.CustomerAuthModal }))
+);
+const AdminDrawer = lazy(() =>
+  import('./components/AdminDrawer').then((m) => ({ default: m.AdminDrawer }))
+);
+
+function DeferredModals() {
+  const { isAdminOpen } = useInventory();
+  const { isCartOpen } = useCart();
+  const { isAuthModalOpen, cartLockPromptOpen } = useCustomer();
+
+  return (
+    <Suspense fallback={null}>
+      {isCartOpen && <CartDrawer />}
+      {cartLockPromptOpen && <CartLoginPromptModal />}
+      {isAuthModalOpen && <CustomerAuthModal />}
+      {isAdminOpen && <AdminDrawer />}
+    </Suspense>
+  );
+}
 
 function ShellFallback() {
   return (
@@ -104,10 +127,7 @@ export function App() {
               <DesktopShell reducedMotion={reducedMotion} />
             )}
           </Suspense>
-          <CartDrawer />
-          <CartLoginPromptModal />
-          <CustomerAuthModal />
-          <AdminDrawer />
+          <DeferredModals />
         </CartProvider>
       </CustomerProvider>
     </InventoryProvider>

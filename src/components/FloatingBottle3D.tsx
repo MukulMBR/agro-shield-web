@@ -6,11 +6,22 @@ export interface Bottle3DTheme {
   brandTitle: string;
   subLabel: string;
   packText: string;
+  priceText?: string;
+  toxicity?: 'green' | 'blue' | 'yellow' | 'red';
+  shape?: 'bottle' | 'pouch';
+  scaleFactor?: number;
   bodyColor: string;
   labelBg: string;
   accentColor: string;
   capColor: string;
 }
+
+const TOXICITY_HEX: Record<'green' | 'blue' | 'yellow' | 'red', string> = {
+  green: '#16A34A',
+  blue: '#0284C7',
+  yellow: '#EAB308',
+  red: '#DC2626',
+};
 
 interface FloatingBottle3DProps {
   theme: Bottle3DTheme;
@@ -74,14 +85,29 @@ function createLabelTexture(theme: Bottle3DTheme): THREE.CanvasTexture {
   ctx.font = '600 22px "Plus Jakarta Sans", Arial, sans-serif';
   ctx.fillText(theme.subLabel, 512, 310);
 
-  // Pack Pill
+  // Pack Pill + Price
+  const badgeText = theme.priceText ? `${theme.packText} • ${theme.priceText}` : theme.packText;
+  const pillW = theme.priceText ? 260 : 160;
   ctx.fillStyle = theme.accentColor;
   ctx.beginPath();
-  ctx.roundRect(432, 345, 160, 46, 23);
+  ctx.roundRect(512 - pillW / 2, 345, pillW, 46, 23);
   ctx.fill();
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = '700 24px "JetBrains Mono", monospace';
-  ctx.fillText(theme.packText, 512, 376);
+  ctx.font = '700 22px "JetBrains Mono", monospace';
+  ctx.fillText(badgeText, 512, 375);
+
+  // Authentic Toxicity Diamond on right side of front focal area
+  if (theme.toxicity) {
+    ctx.save();
+    ctx.translate(678, 132);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = TOXICITY_HEX[theme.toxicity];
+    ctx.fillRect(-22, -22, 44, 44);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.strokeRect(-22, -22, 44, 44);
+    ctx.restore();
+  }
 
   // Authentic Guarantee strip
   ctx.fillStyle = 'rgba(255,255,255,0.75)';
@@ -123,8 +149,13 @@ export function FloatingBottle3D({
   const sceneObjsRef = useRef<{
     bodyMat: THREE.MeshStandardMaterial;
     labelMat: THREE.MeshStandardMaterial;
+    pouchMat: THREE.MeshStandardMaterial;
+    pouchFrontMat: THREE.MeshStandardMaterial;
     capMat: THREE.MeshStandardMaterial;
     ringMat: THREE.MeshStandardMaterial;
+    bottleSubGroup: THREE.Group;
+    pouchSubGroup: THREE.Group;
+    targetScale: number;
     labelTex: THREE.CanvasTexture;
     spinBoost: number;
   } | null>(null);
@@ -133,13 +164,19 @@ export function FloatingBottle3D({
     const objs = sceneObjsRef.current;
     if (!objs) return;
     objs.bodyMat.color.set(theme.bodyColor);
+    objs.pouchMat.color.set(theme.labelBg);
     objs.capMat.color.set(theme.capColor);
     objs.ringMat.color.set(theme.accentColor);
+    objs.bottleSubGroup.visible = theme.shape !== 'pouch';
+    objs.pouchSubGroup.visible = theme.shape === 'pouch';
+    objs.targetScale = theme.scaleFactor ?? 1;
     const nextTex = createLabelTexture(theme);
     objs.labelTex.dispose();
     objs.labelTex = nextTex;
     objs.labelMat.map = nextTex;
     objs.labelMat.needsUpdate = true;
+    objs.pouchFrontMat.map = nextTex;
+    objs.pouchFrontMat.needsUpdate = true;
     objs.spinBoost = 0.28; // crisp turntable showcase spin when user switches formulation
   }, [theme]);
 
@@ -214,9 +251,15 @@ export function FloatingBottle3D({
     pedestalRim.position.y = -1.45;
     stageGroup.add(pedestalRim);
 
-    // 2. Interactive Bottle Group
+    // 2. Interactive Pack Group (Bottle + Stand-Up Granule Pouch toggle)
     const bottleGroup = new THREE.Group();
+    const initialScale = theme.scaleFactor ?? 1;
+    bottleGroup.scale.setScalar(initialScale);
     stageGroup.add(bottleGroup);
+
+    const bottleSubGroup = new THREE.Group();
+    bottleSubGroup.visible = theme.shape !== 'pouch';
+    bottleGroup.add(bottleSubGroup);
 
     const profile: THREE.Vector2[] = [
       new THREE.Vector2(0.0, -1.42),
@@ -234,7 +277,7 @@ export function FloatingBottle3D({
       metalness: 0.05,
     });
     const bodyMesh = new THREE.Mesh(new THREE.LatheGeometry(profile, 64), bodyMat);
-    bottleGroup.add(bodyMesh);
+    bottleSubGroup.add(bodyMesh);
 
     // Wrapped CanvasTexture Label (rotated so front face x=512 aligns to camera +Z)
     const labelTex = createLabelTexture(theme);
@@ -247,7 +290,7 @@ export function FloatingBottle3D({
     const labelMesh = new THREE.Mesh(labelGeo, labelMat);
     labelMesh.position.y = -0.4;
     labelMesh.rotation.y = Math.PI;
-    bottleGroup.add(labelMesh);
+    bottleSubGroup.add(labelMesh);
 
     // Ribbed Safety Cap
     const capMat = new THREE.MeshStandardMaterial({
@@ -257,7 +300,7 @@ export function FloatingBottle3D({
     });
     const capMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.44, 0.34, 32), capMat);
     capMesh.position.y = 1.35;
-    bottleGroup.add(capMesh);
+    bottleSubGroup.add(capMesh);
 
     // Accent Collar Ring
     const ringMat = new THREE.MeshStandardMaterial({
@@ -268,7 +311,7 @@ export function FloatingBottle3D({
     const collar = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.03, 16, 48), ringMat);
     collar.rotation.x = Math.PI / 2;
     collar.position.y = 1.18;
-    bottleGroup.add(collar);
+    bottleSubGroup.add(collar);
 
     // Translucent Graduated Measuring Cup
     const cupMat = new THREE.MeshPhysicalMaterial({
@@ -283,13 +326,50 @@ export function FloatingBottle3D({
       cupMat
     );
     cupMesh.position.y = 1.5;
-    bottleGroup.add(cupMesh);
+    bottleSubGroup.add(cupMesh);
+
+    // 2B. Stand-Up Pouch Geometry for Granular / Powder Formulations
+    const pouchSubGroup = new THREE.Group();
+    pouchSubGroup.visible = theme.shape === 'pouch';
+    bottleGroup.add(pouchSubGroup);
+
+    const pouchMat = new THREE.MeshStandardMaterial({
+      color: theme.labelBg,
+      roughness: 0.36,
+      metalness: 0.14,
+    });
+    const pouchBody = new THREE.Mesh(new THREE.BoxGeometry(1.48, 2.32, 0.56), pouchMat);
+    pouchBody.position.y = -0.22;
+    pouchSubGroup.add(pouchBody);
+
+    const pouchFrontMat = new THREE.MeshStandardMaterial({
+      map: labelTex,
+      roughness: 0.34,
+      metalness: 0.06,
+    });
+    const pouchFront = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.96), pouchFrontMat);
+    pouchFront.position.set(0, -0.22, 0.285);
+    pouchSubGroup.add(pouchFront);
+
+    const pouchBack = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.96), pouchFrontMat);
+    pouchBack.position.set(0, -0.22, -0.285);
+    pouchBack.rotation.y = Math.PI;
+    pouchSubGroup.add(pouchBack);
+
+    const pouchSeal = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.22, 0.14), capMat);
+    pouchSeal.position.y = 1.05;
+    pouchSubGroup.add(pouchSeal);
 
     sceneObjsRef.current = {
       bodyMat,
       labelMat,
+      pouchMat,
+      pouchFrontMat,
       capMat,
       ringMat,
+      bottleSubGroup,
+      pouchSubGroup,
+      targetScale: initialScale,
       labelTex,
       spinBoost: 0,
     };
@@ -343,9 +423,16 @@ export function FloatingBottle3D({
     window.addEventListener('resize', onResize);
 
     let rafId = 0;
+    let isInView = true;
+
     const animate = () => {
-      if (!renderer) return;
+      if (!renderer || !isInView) return;
       const objs = sceneObjsRef.current;
+
+      if (objs) {
+        const nextScale = bottleGroup.scale.x + (objs.targetScale - bottleGroup.scale.x) * 0.12;
+        bottleGroup.scale.setScalar(nextScale);
+      }
 
       if (!reducedMotion) {
         if (!isDragging) {
@@ -362,14 +449,34 @@ export function FloatingBottle3D({
       }
 
       renderer.render(scene, camera);
-      if (!reducedMotion) {
+      if (!reducedMotion && isInView) {
         rafId = requestAnimationFrame(animate);
       }
     };
 
+    const observer =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              const visible = entries[0]?.isIntersecting ?? true;
+              if (visible === isInView) return;
+              isInView = visible;
+              if (visible) {
+                animate();
+              } else if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = 0;
+              }
+            },
+            { threshold: 0.05 }
+          )
+        : null;
+    observer?.observe(container);
+
     animate();
 
     return () => {
+      observer?.disconnect();
       if (rafId) cancelAnimationFrame(rafId);
       domEl.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);

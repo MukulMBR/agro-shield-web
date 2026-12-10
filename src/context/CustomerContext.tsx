@@ -65,6 +65,7 @@ export interface CustomerOrderRecord {
 
 const CUSTOMER_STORAGE_PREFIX = 'annapurna_customer_profile_v1_';
 const ORDERS_STORAGE_PREFIX = 'annapurna_customer_orders_v1_';
+const LOW_DATA_KEY = 'annapurna_low_data_v1';
 
 function readCachedOrders(uid: string): CustomerOrderRecord[] {
   try {
@@ -126,6 +127,8 @@ interface CustomerContextValue {
   setCartLockPromptOpen: (open: boolean) => void;
   orders: CustomerOrderRecord[];
   recordOrder: (order: CustomerOrderRecord) => Promise<void>;
+  lowDataMode: boolean;
+  setLowDataMode: (next: boolean) => void;
   saveCustomerProfile: (
     data: {
       name: string;
@@ -150,7 +153,24 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   const [authPromptReason, setAuthPromptReason] = useState<'default' | 'cart'>('default');
   const [cartLockPromptOpen, setCartLockPromptOpen] = useState(false);
   const [orders, setOrders] = useState<CustomerOrderRecord[]>([]);
+  const [lowDataMode, setLowDataMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(LOW_DATA_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [flyBalls, setFlyBalls] = useState<FlyBallPayload[]>([]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.dataset.lowData = lowDataMode ? 'true' : 'false';
+    try {
+      localStorage.setItem(LOW_DATA_KEY, String(lowDataMode));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [lowDataMode]);
 
   const setIsAuthModalOpen = useCallback((open: boolean) => {
     setIsAuthModalOpenState(open);
@@ -163,14 +183,18 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     setIsAuthModalOpenState(true);
   }, []);
 
-  const launchAccountFly = useCallback((sourceEl?: HTMLElement | null) => {
-    const payload = createParabolicFlyPayload(sourceEl, '[data-account-target="true"]', {
-      variant: 'account',
-    });
-    if (payload) {
-      setFlyBalls((prev) => [...prev, payload]);
-    }
-  }, []);
+  const launchAccountFly = useCallback(
+    (sourceEl?: HTMLElement | null) => {
+      if (lowDataMode) return;
+      const payload = createParabolicFlyPayload(sourceEl, '[data-account-target="true"]', {
+        variant: 'account',
+      });
+      if (payload) {
+        setFlyBalls((prev) => [...prev, payload]);
+      }
+    },
+    [lowDataMode]
+  );
 
   const handleFlyDone = useCallback((id: number) => {
     setFlyBalls((prev) => prev.filter((b) => b.id !== id));
@@ -368,6 +392,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       setCartLockPromptOpen,
       orders,
       recordOrder,
+      lowDataMode,
+      setLowDataMode,
       saveCustomerProfile,
       syncAfterLogin,
       launchAccountFly,
@@ -386,6 +412,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       cartLockPromptOpen,
       orders,
       recordOrder,
+      lowDataMode,
       saveCustomerProfile,
       syncAfterLogin,
       launchAccountFly,

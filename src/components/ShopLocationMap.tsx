@@ -17,9 +17,21 @@ export function ShopLocationMap({ compact = false }: { compact?: boolean }) {
     }))
   );
 
-  const [selectedVillage, setSelectedVillage] = useState<string>(
-    allVillages[0]?.en || 'Nandaluru'
-  );
+  const [selectedVillage, setSelectedVillage] = useState<string>(() => {
+    try {
+      return localStorage.getItem('annapurna_last_village_v1') || allVillages[0]?.en || 'Nandaluru';
+    } catch {
+      return allVillages[0]?.en || 'Nandaluru';
+    }
+  });
+  const handleVillageChange = (val: string) => {
+    setSelectedVillage(val);
+    try {
+      localStorage.setItem('annapurna_last_village_v1', val);
+    } catch {
+      // Ignore storage quota issues
+    }
+  };
   const matchedZone = findDeliveryZoneForVillage(selectedVillage);
 
   return (
@@ -55,7 +67,7 @@ export function ShopLocationMap({ compact = false }: { compact?: boolean }) {
               <SmartDropdown
                 id={villageSelectId}
                 value={selectedVillage}
-                onChange={setSelectedVillage}
+                onChange={handleVillageChange}
                 modalTitle={t('map.checkVillage')}
                 searchable
                 options={allVillages.map((v) => {

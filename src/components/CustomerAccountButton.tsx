@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { PhoneCall, Settings2, ShieldCheck, User } from 'lucide-react';
+import { PhoneCall, Settings2, ShieldCheck, User, Zap, ZapOff } from 'lucide-react';
 import { useCustomer } from '../context/CustomerContext';
 import { useInventory } from '../context/InventoryContext';
 
@@ -11,6 +11,8 @@ export function CustomerAccountButton({ compact = false }: { compact?: boolean }
     isVerifiedCustomer,
     needsMandatoryMobile,
     setIsAuthModalOpen,
+    lowDataMode,
+    setLowDataMode,
   } = useCustomer();
   const { isAdmin, setIsAdminOpen } = useInventory();
 
@@ -23,6 +25,25 @@ export function CustomerAccountButton({ compact = false }: { compact?: boolean }
     (compact ? 'Account' : 'My Account');
 
   const compactFirstName = displayName.split(/\s+/)[0] || displayName;
+
+  const lowDataToggle = (
+    <button
+      type="button"
+      onClick={() => setLowDataMode(!lowDataMode)}
+      aria-pressed={lowDataMode}
+      title={lowDataMode ? 'Low-Data Mode ON (click for full animations)' : 'Switch to Low-Data Mode'}
+      className={`inline-flex ${compact ? 'min-h-[38px] px-2 text-[11px]' : 'min-h-[42px] px-2.5 text-xs'} items-center gap-1 rounded-xl border font-bold transition cursor-pointer ${
+        lowDataMode
+          ? 'border-amber-400 bg-amber-100 text-amber-950'
+          : compact
+            ? 'border-emerald-700 bg-emerald-800/70 text-emerald-100 hover:bg-emerald-700'
+            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+      }`}
+    >
+      {lowDataMode ? <ZapOff className="h-3.5 w-3.5 text-amber-700" /> : <Zap className="h-3.5 w-3.5" />}
+      {!compact && <span className="hidden xl:inline">{lowDataMode ? 'Lite' : '3G Lite'}</span>}
+    </button>
+  );
 
   const adminShortcut = isAdmin ? (
     <button
@@ -39,6 +60,7 @@ export function CustomerAccountButton({ compact = false }: { compact?: boolean }
   if (isVerifiedCustomer && profile) {
     return (
       <div className="inline-flex items-center gap-1.5">
+        {lowDataToggle}
         {adminShortcut}
         <button
           type="button"
@@ -52,7 +74,7 @@ export function CustomerAccountButton({ compact = false }: { compact?: boolean }
           }`}
         >
           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#16A34A]" />
-          <span className="max-w-[82px] sm:max-w-[130px] truncate">
+          <span className="max-w-[78px] sm:max-w-[130px] truncate">
             {compact ? compactFirstName : displayName}
           </span>
         </button>
@@ -63,6 +85,7 @@ export function CustomerAccountButton({ compact = false }: { compact?: boolean }
   if (needsMandatoryMobile) {
     return (
       <div className="inline-flex items-center gap-1.5">
+        {lowDataToggle}
         {adminShortcut}
         <button
           type="button"
@@ -79,6 +102,7 @@ export function CustomerAccountButton({ compact = false }: { compact?: boolean }
 
   return (
     <div className="inline-flex items-center gap-1.5">
+      {lowDataToggle}
       {adminShortcut}
       <button
         type="button"

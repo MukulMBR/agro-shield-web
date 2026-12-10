@@ -7,6 +7,7 @@ import { useCart } from '../context/CartContext';
 import { useInventory } from '../context/InventoryContext';
 import { SmartDropdown } from './SmartDropdown';
 import { isPackInStock } from '../utils/batchExpiry';
+import { speakCropText } from '../utils/speech';
 
 interface DosageCalculatorPanelProps {
   selectedProductId?: string;
@@ -59,17 +60,12 @@ export function DosageCalculatorPanel({
   };
 
   const handleSpeakDose = () => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
     const prodName = isTe ? product.nameTe : product.nameEn;
     const unitLabel = calc.unit === 'ml' ? (isTe ? 'మిల్లీలీటర్లు' : 'ml') : isTe ? 'గ్రాములు' : 'grams';
     const text = isTe
       ? `${prodName}. ఒక ${tankSize} లీటర్ల ట్యాంక్‌కు ${calc.dosePerTank} ${unitLabel} కలపండి. మొత్తం ${calc.tankCount} ట్యాంకులకు ${calc.totalChemical} ${unitLabel} అవసరం.`
       : `${prodName}. Mix ${calc.dosePerTank} ${unitLabel} per ${tankSize} liter tank. Total needed for ${calc.tankCount} tanks is ${calc.totalChemical} ${unitLabel}.`;
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = isTe ? 'te-IN' : 'en-IN';
-    utter.rate = 0.95;
-    window.speechSynthesis.speak(utter);
+    speakCropText(text, isTe);
   };
 
   return (
@@ -224,21 +220,30 @@ export function DosageCalculatorPanel({
                   {t('calculator.perTankSub', { size: tankSize })}
                 </div>
               </div>
-              {/* Smooth CSS sprayer tank fill proportional to dose per tank */}
-              <div
-                aria-hidden="true"
-                className="relative h-12 w-7 shrink-0 overflow-hidden rounded-lg border border-emerald-700/30 bg-emerald-50"
-              >
-                <div
-                  className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-emerald-600 to-teal-400 transition-all duration-500 ease-out"
-                  style={{
-                    height: `${Math.min(
-                      92,
-                      Math.max(18, Math.round((calc.dosePerTank / Math.max(25, tankSize * 2.5)) * 100))
-                    )}%`,
-                  }}
-                >
-                  <div className="h-1 w-full bg-white/50" />
+              {/* Smooth CSS sprayer tank + nozzle mist proportional to dose per tank */}
+              <div className="flex flex-col items-center gap-0.5 shrink-0" aria-hidden="true">
+                <svg viewBox="0 0 24 10" className="h-2.5 w-6 text-emerald-500 animate-pulse">
+                  <circle cx="12" cy="1.5" r="1.4" fill="currentColor" />
+                  <path
+                    d="M12 2.5 L6 8.5 M12 2.5 L12 9 M12 2.5 L18 8.5"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                    strokeDasharray="1.5 1.5"
+                    fill="none"
+                  />
+                </svg>
+                <div className="relative h-12 w-7 overflow-hidden rounded-lg border border-emerald-700/30 bg-emerald-50">
+                  <div
+                    className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-emerald-600 to-teal-400 transition-all duration-500 ease-out"
+                    style={{
+                      height: `${Math.min(
+                        92,
+                        Math.max(18, Math.round((calc.dosePerTank / Math.max(25, tankSize * 2.5)) * 100))
+                      )}%`,
+                    }}
+                  >
+                    <div className="h-1 w-full bg-white/50" />
+                  </div>
                 </div>
               </div>
             </div>

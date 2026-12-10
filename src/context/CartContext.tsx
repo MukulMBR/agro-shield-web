@@ -71,6 +71,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const launchVolleyballFly = useCallback(
     (sourceEl: HTMLElement | null | undefined, product: AgroProduct) => {
       if (typeof window === 'undefined' || !sourceEl) return;
+      if (document.documentElement.dataset.lowData === 'true') return;
       if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
 
       const sRect = sourceEl.getBoundingClientRect();
