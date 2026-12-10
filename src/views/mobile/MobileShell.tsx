@@ -30,6 +30,7 @@ import { useVoiceSearch } from '../../hooks/useVoiceSearch';
 import { ProductCard } from '../../components/ProductCard';
 import { DosageCalculatorPanel } from '../../components/DosageCalculatorPanel';
 import { ShopLocationMap } from '../../components/ShopLocationMap';
+import { ReviewsSection } from '../../components/ReviewsSection';
 import { WhatsAppAdvisoryCard } from '../../components/WhatsAppAdvisoryCard';
 import { CustomerAccountButton } from '../../components/CustomerAccountButton';
 import { CropIcon } from '../../components/CropIcon';
@@ -387,6 +388,7 @@ export function MobileShell({ reducedMotion }: MobileShellProps) {
         {tab === 'advisory' && (
           <div className="space-y-4">
             <WhatsAppAdvisoryCard />
+            <ReviewsSection compact />
             <div className="agro-card rounded-2xl p-4 text-xs text-slate-600 space-y-2">
               {!SHOP_CONFIG.compliance.apRetailLicense.toUpperCase().includes('PENDING') && (
                 <div className="font-mono-tech font-bold text-emerald-800">

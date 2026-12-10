@@ -8,11 +8,22 @@ import {
   type ReactNode,
 } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { collection, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
 import {
   auth,
   db,
   isAuthorizedAdminEmail,
+  isFirebaseConfigured,
   isValidIndianMobile10,
   logoutCustomer,
   normalizeIndianMobile10,
@@ -22,8 +33,17 @@ import {
   createParabolicFlyPayload,
   type FlyBallPayload,
 } from '../components/CartFlyOverlay';
+import {
+  canCustomerUpdateOrder,
+  scrubSensitiveLocalStorage,
+  type CustomerOrderItem,
+  type CustomerOrderRecord,
+  type OrderStatus,
+  type PublicReviewRecord,
+} from '../utils/security';
 
 export type CustomerAuthMethod = 'phone' | 'google' | 'email';
+export type { CustomerOrderItem, CustomerOrderRecord, OrderStatus, PublicReviewRecord };
 
 export interface CustomerProfile {
   uid: string;
@@ -35,76 +55,7 @@ export interface CustomerProfile {
   updatedAt: string;
 }
 
-export interface CustomerOrderItem {
-  productId: string;
-  nameEn: string;
-  nameTe: string;
-  sizeLabel: string;
-  quantity: number;
-  priceInr: number;
-}
-
-export interface CustomerOrderRecord {
-  id: string;
-  createdAt: string;
-  fulfillment: 'cod' | 'pickup';
-  farmerName: string;
-  farmerPhone: string;
-  village: string;
-  houseAddress?: string;
-  pincode?: string;
-  addressTag?: 'Home' | 'Farm' | 'Other';
-  mapPinUrl?: string;
-  paymentStatus: string;
-  subtotalInr: number;
-  deliveryFee: number;
-  totalPayable: number;
-  whatsappUrl: string;
-  items: CustomerOrderItem[];
-}
-
-const CUSTOMER_STORAGE_PREFIX = 'annapurna_customer_profile_v1_';
-const ORDERS_STORAGE_PREFIX = 'annapurna_customer_orders_v1_';
 const LOW_DATA_KEY = 'annapurna_low_data_v1';
-
-function readCachedOrders(uid: string): CustomerOrderRecord[] {
-  try {
-    const raw = localStorage.getItem(`${ORDERS_STORAGE_PREFIX}${uid}`);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as CustomerOrderRecord[];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeCachedOrders(uid: string, list: CustomerOrderRecord[]) {
-  try {
-    localStorage.setItem(`${ORDERS_STORAGE_PREFIX}${uid}`, JSON.stringify(list.slice(0, 30)));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-function readCachedProfile(uid: string): CustomerProfile | null {
-  try {
-    const raw = localStorage.getItem(`${CUSTOMER_STORAGE_PREFIX}${uid}`);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as CustomerProfile;
-    if (parsed && parsed.uid === uid) return parsed;
-  } catch {
-    // Ignore malformed localStorage cache
-  }
-  return null;
-}
-
-function writeCachedProfile(profile: CustomerProfile) {
-  try {
-    localStorage.setItem(`${CUSTOMER_STORAGE_PREFIX}${profile.uid}`, JSON.stringify(profile));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
 
 function inferAuthMethod(user: User): CustomerAuthMethod {
   const providerId = user.providerData[0]?.providerId;
@@ -126,7 +77,11 @@ interface CustomerContextValue {
   cartLockPromptOpen: boolean;
   setCartLockPromptOpen: (open: boolean) => void;
   orders: CustomerOrderRecord[];
+  publicReviews: PublicReviewRecord[];
   recordOrder: (order: CustomerOrderRecord) => Promise<void>;
+  cancelMyOrder: (orderId: string) => Promise<void>;
+  confirmMyOrderDelivered: (orderId: string) => Promise<void>;
+  submitOrderReview: (orderId: string, rating: number, comment: string) => Promise<void>;
   lowDataMode: boolean;
   setLowDataMode: (next: boolean) => void;
   saveCustomerProfile: (
@@ -153,6 +108,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   const [authPromptReason, setAuthPromptReason] = useState<'default' | 'cart'>('default');
   const [cartLockPromptOpen, setCartLockPromptOpen] = useState(false);
   const [orders, setOrders] = useState<CustomerOrderRecord[]>([]);
+  const [publicReviews, setPublicReviews] = useState<PublicReviewRecord[]>([]);
   const [lowDataMode, setLowDataMode] = useState<boolean>(() => {
     try {
       return localStorage.getItem(LOW_DATA_KEY) === 'true';
@@ -163,6 +119,12 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   const [flyBalls, setFlyBalls] = useState<FlyBallPayload[]>([]);
 
   useEffect(() => {
+    if (isFirebaseConfigured) {
+      scrubSensitiveLocalStorage();
+    }
+  }, []);
+
+  useEffect(() => {
     if (typeof document === 'undefined') return;
     document.documentElement.dataset.lowData = lowDataMode ? 'true' : 'false';
     try {
@@ -171,6 +133,25 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       // Ignore storage quota errors
     }
   }, [lowDataMode]);
+
+  // Public verified customer reviews listener (zero PII)
+  useEffect(() => {
+    if (!isFirebaseConfigured || !db) return;
+    const unsub = onSnapshot(
+      collection(db, 'reviews'),
+      (snap) => {
+        const list = snap.docs
+          .map((d) => d.data() as PublicReviewRecord)
+          .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+          .slice(0, 12);
+        setPublicReviews(list);
+      },
+      () => {
+        setPublicReviews([]);
+      }
+    );
+    return () => unsub();
+  }, []);
 
   const setIsAuthModalOpen = useCallback((open: boolean) => {
     setIsAuthModalOpenState(open);
@@ -200,50 +181,46 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     setFlyBalls((prev) => prev.filter((b) => b.id !== id));
   }, []);
 
-  const fetchAndMergeProfile = useCallback(async (user: User, preferredMethod?: CustomerAuthMethod) => {
-    const cached = readCachedProfile(user.uid);
-    const phoneFromAuth = normalizeIndianMobile10(user.phoneNumber || '');
-    let remote: Partial<CustomerProfile> | null = null;
+  const fetchAndMergeProfile = useCallback(
+    async (user: User, preferredMethod?: CustomerAuthMethod) => {
+      const phoneFromAuth = normalizeIndianMobile10(user.phoneNumber || '');
+      let remote: Partial<CustomerProfile> | null = null;
 
-    if (db) {
-      try {
-        const snap = await getDoc(doc(db, 'customers', user.uid));
-        if (snap.exists()) {
-          remote = snap.data() as Partial<CustomerProfile>;
+      if (db) {
+        try {
+          const snap = await getDoc(doc(db, 'customers', user.uid));
+          if (snap.exists()) {
+            remote = snap.data() as Partial<CustomerProfile>;
+          }
+        } catch {
+          // Fallback smoothly to Auth claims
         }
-      } catch {
-        // Fallback smoothly to cached profile / Firebase Auth claims
       }
-    }
 
-    const bestPhone = normalizeIndianMobile10(
-      remote?.phone || cached?.phone || phoneFromAuth || ''
-    );
-    const merged: CustomerProfile = {
-      uid: user.uid,
-      name: remote?.name || cached?.name || user.displayName || '',
-      phone: bestPhone,
-      email: remote?.email || cached?.email || user.email || undefined,
-      village: remote?.village || cached?.village || '',
-      authMethod: remote?.authMethod || preferredMethod || cached?.authMethod || inferAuthMethod(user),
-      updatedAt: remote?.updatedAt || cached?.updatedAt || new Date().toISOString(),
-    };
+      const bestPhone = normalizeIndianMobile10(remote?.phone || phoneFromAuth || '');
+      const merged: CustomerProfile = {
+        uid: user.uid,
+        name: remote?.name || user.displayName || '',
+        phone: bestPhone,
+        email: remote?.email || user.email || undefined,
+        village: remote?.village || '',
+        authMethod: remote?.authMethod || preferredMethod || inferAuthMethod(user),
+        updatedAt: remote?.updatedAt || new Date().toISOString(),
+      };
 
-    if (db && phoneFromAuth && isValidIndianMobile10(phoneFromAuth) && remote?.phone !== phoneFromAuth) {
-      try {
-        await setDoc(doc(db, 'customers', user.uid), merged, { merge: true });
-      } catch {
-        // Keep local state usable even if Firestore write fails offline
+      if (db && phoneFromAuth && isValidIndianMobile10(phoneFromAuth) && remote?.phone !== phoneFromAuth) {
+        try {
+          await setDoc(doc(db, 'customers', user.uid), merged, { merge: true });
+        } catch {
+          // Ignore transient offline error
+        }
       }
-    }
 
-    if (isValidIndianMobile10(merged.phone) || merged.name) {
-      writeCachedProfile(merged);
-    }
-
-    setProfile(merged);
-    return merged;
-  }, []);
+      setProfile(merged);
+      return merged;
+    },
+    []
+  );
 
   useEffect(() => {
     if (!auth) {
@@ -251,7 +228,12 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const unsub = onAuthStateChanged(auth, async (user) => {
+    let unsubOrders: (() => void) | null = null;
+
+    const unsubAuth = onAuthStateChanged(auth, async (user) => {
+      unsubOrders?.();
+      unsubOrders = null;
+
       setCustomerUser(user);
       if (!user) {
         setProfile(null);
@@ -259,34 +241,53 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
         setIsLoading(false);
         return;
       }
+
       await fetchAndMergeProfile(user);
 
-      // Load customer order history from Firestore + local cache
-      const cachedOrders = readCachedOrders(user.uid);
       if (db) {
+        // Real-time customer orders listener on top-level `orders` collection (Admin updates reflect immediately!)
+        const q = query(collection(db, 'orders'), where('userId', '==', user.uid));
+        let legacyOrders: CustomerOrderRecord[] = [];
         try {
-          const snap = await getDocs(collection(db, 'customers', user.uid, 'orders'));
-          const remoteOrders = snap.docs.map((d) => d.data() as CustomerOrderRecord);
-          const mergedMap = new Map<string, CustomerOrderRecord>();
-          [...cachedOrders, ...remoteOrders].forEach((o) => {
-            if (o?.id) mergedMap.set(o.id, o);
-          });
-          const sorted = Array.from(mergedMap.values()).sort((a, b) =>
-            b.createdAt.localeCompare(a.createdAt)
-          );
-          writeCachedOrders(user.uid, sorted);
-          setOrders(sorted);
+          const legacySnap = await getDocs(collection(db, 'customers', user.uid, 'orders'));
+          legacyOrders = legacySnap.docs.map((d) => ({
+            ...(d.data() as CustomerOrderRecord),
+            status: ((d.data() as Partial<CustomerOrderRecord>).status || 'pending_review') as OrderStatus,
+          }));
         } catch {
-          setOrders(cachedOrders);
+          legacyOrders = [];
         }
-      } else {
-        setOrders(cachedOrders);
+
+        unsubOrders = onSnapshot(
+          q,
+          (snap) => {
+            const liveOrders = snap.docs.map((d) => ({
+              ...(d.data() as CustomerOrderRecord),
+              status: ((d.data() as Partial<CustomerOrderRecord>).status || 'pending_review') as OrderStatus,
+            }));
+            const merged = new Map<string, CustomerOrderRecord>();
+            [...legacyOrders, ...liveOrders].forEach((o) => {
+              if (o?.id) merged.set(o.id, o);
+            });
+            setOrders(
+              Array.from(merged.values()).sort((a, b) =>
+                (b.createdAt || '').localeCompare(a.createdAt || '')
+              )
+            );
+          },
+          () => {
+            setOrders(legacyOrders);
+          }
+        );
       }
 
       setIsLoading(false);
     });
 
-    return () => unsub();
+    return () => {
+      unsubOrders?.();
+      unsubAuth();
+    };
   }, [fetchAndMergeProfile]);
 
   const syncAfterLogin = useCallback(
@@ -327,15 +328,10 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
         updatedAt: new Date().toISOString(),
       };
 
-      writeCachedProfile(nextProfile);
       setProfile(nextProfile);
 
       if (db) {
-        try {
-          await setDoc(doc(db, 'customers', currentUser.uid), nextProfile, { merge: true });
-        } catch {
-          // Local profile stays saved so order checkout isn't blocked
-        }
+        await setDoc(doc(db, 'customers', currentUser.uid), nextProfile, { merge: true });
       }
 
       launchAccountFly(sourceEl);
@@ -347,25 +343,124 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   const recordOrder = useCallback(
     async (order: CustomerOrderRecord) => {
       const uid = auth?.currentUser?.uid || customerUser?.uid;
-      if (!uid) return;
-      setOrders((prev) => {
-        const next = [order, ...prev.filter((o) => o.id !== order.id)];
-        writeCachedOrders(uid, next);
-        return next;
-      });
-      if (db) {
-        try {
-          await setDoc(doc(db, 'customers', uid, 'orders', order.id), order, { merge: true });
-        } catch {
-          // Local cache keeps order history available offline
-        }
+      if (!uid) {
+        throw new Error('Please log in to submit an order.');
       }
+      const payload: CustomerOrderRecord = {
+        ...order,
+        userId: uid,
+        status: 'pending_review',
+        updatedAt: order.createdAt,
+      };
+
+      if (isFirebaseConfigured && db) {
+        await setDoc(doc(db, 'orders', payload.id), payload);
+      }
+      setOrders((prev) => [payload, ...prev.filter((o) => o.id !== payload.id)]);
     },
     [customerUser]
   );
 
+  const cancelMyOrder = useCallback(
+    async (orderId: string) => {
+      const target = orders.find((o) => o.id === orderId);
+      if (!target || !canCustomerUpdateOrder(target.status, 'cancel')) {
+        throw new Error('Only orders pending admin review can be cancelled.');
+      }
+      const nowIso = new Date().toISOString();
+      if (isFirebaseConfigured && db) {
+        await updateDoc(doc(db, 'orders', orderId), {
+          status: 'cancelled',
+          updatedAt: nowIso,
+        });
+      }
+      setOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? { ...o, status: 'cancelled', updatedAt: nowIso } : o))
+      );
+    },
+    [orders]
+  );
+
+  const confirmMyOrderDelivered = useCallback(
+    async (orderId: string) => {
+      const target = orders.find((o) => o.id === orderId);
+      if (!target || !canCustomerUpdateOrder(target.status, 'confirm_delivery')) {
+        throw new Error('Order can only be marked received once shipped.');
+      }
+      const nowIso = new Date().toISOString();
+      if (isFirebaseConfigured && db) {
+        await updateDoc(doc(db, 'orders', orderId), {
+          status: 'delivered',
+          deliveredAt: nowIso,
+          updatedAt: nowIso,
+        });
+      }
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId ? { ...o, status: 'delivered', deliveredAt: nowIso, updatedAt: nowIso } : o
+        )
+      );
+    },
+    [orders]
+  );
+
+  const submitOrderReview = useCallback(
+    async (orderId: string, rating: number, comment: string) => {
+      const uid = auth?.currentUser?.uid || customerUser?.uid;
+      const target = orders.find((o) => o.id === orderId);
+      const cleanComment = comment.trim().slice(0, 350);
+      const safeRating = Math.min(5, Math.max(1, Math.round(rating)));
+
+      if (!uid || !target || !canCustomerUpdateOrder(target.status, 'review')) {
+        throw new Error('Reviews can only be submitted after delivery.');
+      }
+      if (!cleanComment) {
+        throw new Error('Please write a short review before submitting.');
+      }
+
+      const nowIso = new Date().toISOString();
+      const firstName = (target.farmerName || profile?.name || 'Farmer').split(/\s+/)[0] || 'Farmer';
+      const reviewDoc: PublicReviewRecord = {
+        id: orderId,
+        userId: uid,
+        farmerFirstName: firstName,
+        village: target.village || 'AP',
+        rating: safeRating,
+        comment: cleanComment,
+        productNames: target.items.map((it) => it.nameEn).slice(0, 4),
+        createdAt: nowIso,
+      };
+
+      if (isFirebaseConfigured && db) {
+        await updateDoc(doc(db, 'orders', orderId), {
+          customerRating: safeRating,
+          customerReview: cleanComment,
+          reviewedAt: nowIso,
+          updatedAt: nowIso,
+        });
+        await setDoc(doc(db, 'reviews', orderId), reviewDoc);
+      }
+
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                customerRating: safeRating,
+                customerReview: cleanComment,
+                reviewedAt: nowIso,
+              }
+            : o
+        )
+      );
+      setPublicReviews((prev) => [reviewDoc, ...prev.filter((r) => r.id !== orderId)].slice(0, 12));
+    },
+    [customerUser, orders, profile]
+  );
+
   const signOutCustomer = useCallback(async () => {
     await logoutCustomer();
+    scrubSensitiveLocalStorage({ clearCartAndVillage: true });
     setCustomerUser(null);
     setProfile(null);
     setOrders([]);
@@ -391,7 +486,11 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       cartLockPromptOpen,
       setCartLockPromptOpen,
       orders,
+      publicReviews,
       recordOrder,
+      cancelMyOrder,
+      confirmMyOrderDelivered,
+      submitOrderReview,
       lowDataMode,
       setLowDataMode,
       saveCustomerProfile,
@@ -411,7 +510,11 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       openAuthModal,
       cartLockPromptOpen,
       orders,
+      publicReviews,
       recordOrder,
+      cancelMyOrder,
+      confirmMyOrderDelivered,
+      submitOrderReview,
       lowDataMode,
       saveCustomerProfile,
       syncAfterLogin,

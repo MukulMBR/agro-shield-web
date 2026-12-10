@@ -1,43 +1,106 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Public read-only access for shoppers browsing products, stock status, and shop contact settings
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+             && request.auth.token.email in ["mukulmotakatla7@gmail.com", "gadirajucharishma@gmail.com"]
+             && request.auth.token.email_verified == true;
+    }
+
+    function isValidOrderStatus(s) {
+      return s in ["pending_review", "approved", "shipped", "out_for_delivery", "delivered", "cancelled"];
+    }
+
+    // Public read-only catalog & storefront phone settings; writes strictly admin-only
     match /products/{productId} {
       allow read: if true;
-      allow write: if request.auth != null
-                   && request.auth.token.email in ["mukulmotakatla7@gmail.com", "gadirajucharishma@gmail.com"]
-                   && request.auth.token.email_verified == true;
+      allow write: if isAdmin();
     }
 
     match /settings/{docId} {
       allow read: if true;
-      allow write: if request.auth != null
-                   && request.auth.token.email in ["mukulmotakatla7@gmail.com", "gadirajucharishma@gmail.com"]
-                   && request.auth.token.email_verified == true;
+      allow write: if isAdmin();
     }
 
+    // Private per-customer profile
     match /customers/{userId} {
-      allow read: if request.auth != null
-                  && (
-                    request.auth.uid == userId
-                    || (
-                      request.auth.token.email in ["mukulmotakatla7@gmail.com", "gadirajucharishma@gmail.com"]
-                      && request.auth.token.email_verified == true
-                    )
-                  );
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow read: if (isSignedIn() && request.auth.uid == userId) || isAdmin();
+      allow write: if isSignedIn() && request.auth.uid == userId;
 
+      // Legacy per-user subcollection rules (read-only for existing history; tamper-proof)
       match /orders/{orderId} {
-        allow read: if request.auth != null
-                    && (
-                      request.auth.uid == userId
-                      || (
-                        request.auth.token.email in ["mukulmotakatla7@gmail.com", "gadirajucharishma@gmail.com"]
-                        && request.auth.token.email_verified == true
+        allow read: if (isSignedIn() && request.auth.uid == userId) || isAdmin();
+        allow create: if isSignedIn() && request.auth.uid == userId;
+        allow update: if isAdmin();
+        allow delete: if false;
+      }
+    }
+
+    // Primary order collection supporting dual-sided Admin review/shipping + customer tracking
+    match /orders/{orderId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn()
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.status == "pending_review"
+                    && request.resource.data.subtotalInr is number
+                    && request.resource.data.subtotalInr > 0
+                    && request.resource.data.deliveryFee is number
+                    && request.resource.data.deliveryFee >= 0
+                    && request.resource.data.totalPayable is number
+                    && request.resource.data.totalPayable == request.resource.data.subtotalInr + request.resource.data.deliveryFee
+                    && request.resource.data.items is list
+                    && request.resource.data.items.size() > 0
+                    && request.resource.data.items.size() <= 30;
+
+      allow update: if isAdmin()
+                    && isValidOrderStatus(request.resource.data.status)
+                    || (
+                      isSignedIn()
+                      && resource.data.userId == request.auth.uid
+                      && request.resource.data.userId == resource.data.userId
+                      && request.resource.data.totalPayable == resource.data.totalPayable
+                      && request.resource.data.items == resource.data.items
+                      && (
+                        // Customer can cancel only while still pending admin review
+                        (resource.data.status == "pending_review" && request.resource.data.status == "cancelled")
+                        // Customer can confirm delivery receipt once shipped / on the way
+                        || (resource.data.status in ["shipped", "out_for_delivery"] && request.resource.data.status == "delivered")
+                        // Customer can rate/review once delivered without changing order status
+                        || (
+                          resource.data.status == "delivered"
+                          && request.resource.data.status == "delivered"
+                          && request.resource.data.customerRating is int
+                          && request.resource.data.customerRating >= 1
+                          && request.resource.data.customerRating <= 5
+                          && request.resource.data.customerReview is string
+                          && request.resource.data.customerReview.size() <= 350
+                        )
                       )
                     );
-        allow write: if request.auth != null && request.auth.uid == userId;
-      }
+
+      allow delete: if false;
+    }
+
+    // Public verified buyer reviews (must reference an actual delivered order owned by the reviewer; zero PII allowed)
+    match /reviews/{orderId} {
+      allow read: if true;
+      allow create, update: if isSignedIn()
+                            && request.resource.data.userId == request.auth.uid
+                            && !request.resource.data.keys().hasAny(["phone", "email", "houseAddress", "mapPinUrl"])
+                            && request.resource.data.rating is int
+                            && request.resource.data.rating >= 1
+                            && request.resource.data.rating <= 5
+                            && request.resource.data.comment is string
+                            && request.resource.data.comment.size() > 0
+                            && request.resource.data.comment.size() <= 350
+                            && get(/databases/$(database)/documents/orders/$(orderId)).data.userId == request.auth.uid
+                            && get(/databases/$(database)/documents/orders/$(orderId)).data.status == "delivered";
+      allow delete: if isAdmin();
     }
   }
 }

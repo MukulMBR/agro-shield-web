@@ -8,7 +8,6 @@ import {
   Loader2,
   LogOut,
   Mail,
-  MessageCircle,
   Phone,
   ShieldCheck,
   Smartphone,
@@ -16,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCustomer, type CustomerAuthMethod } from '../context/CustomerContext';
+import { CustomerOrdersList } from './CustomerOrdersList';
 import {
   confirmCustomerPhoneOtp,
   createPhoneRecaptcha,
@@ -206,7 +206,7 @@ export function CustomerAuthModal() {
     setBusy(true);
     try {
       const user = await loginCustomerWithGoogle();
-      if (isAuthorizedAdminEmail(user.email)) {
+      if (user.emailVerified && isAuthorizedAdminEmail(user.email)) {
         setIsAuthModalOpen(false);
         setIsAdminOpen(true);
         return;
@@ -240,7 +240,7 @@ export function CustomerAuthModal() {
         emailMode === 'signup'
           ? await signupCustomerWithEmail(emailInput, passwordInput)
           : await loginCustomerWithEmail(emailInput, passwordInput);
-      if (isAuthorizedAdminEmail(user.email)) {
+      if (user.emailVerified && isAuthorizedAdminEmail(user.email)) {
         setIsAuthModalOpen(false);
         setIsAdminOpen(true);
         return;
@@ -485,47 +485,14 @@ export function CustomerAuthModal() {
               </div>
 
               {signedInTab === 'orders' ? (
-                <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
-                  {orders.length === 0 ? (
-                    <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-xs font-medium text-slate-600">
-                      {isTe
-                        ? 'ఇంకా ఎటువంటి ఆర్డర్లు లేవు.'
-                        : 'No orders placed yet.'}
-                    </div>
-                  ) : (
-                    orders.map((ord) => (
-                      <div
-                        key={ord.id}
-                        className="rounded-2xl border border-emerald-200 bg-[#F4F8F4] p-3 space-y-1.5 text-xs"
-                      >
-                        <div className="flex items-center justify-between font-extrabold text-[#1B4332]">
-                          <span className="font-mono-tech">#{ord.id}</span>
-                          <span>₹{ord.totalPayable}</span>
-                        </div>
-                        <div className="text-[11px] text-slate-600">
-                          {ord.items.map((it) => `${isTe ? it.nameTe : it.nameEn} ×${it.quantity}`).join(', ')}
-                        </div>
-                        <div className="flex items-center justify-between pt-1">
-                          <span className="text-[10px] font-semibold text-slate-500">
-                            {new Date(ord.createdAt).toLocaleDateString('en-IN', {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric',
-                            })}
-                          </span>
-                          <a
-                            href={ord.whatsappUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#16A34A] px-2.5 py-1 text-[10px] font-extrabold text-white"
-                          >
-                            <MessageCircle className="h-3 w-3" />
-                            WhatsApp
-                          </a>
-                        </div>
-                      </div>
-                    ))
-                  )}
+                <div className="max-h-96 overflow-y-auto pr-1">
+                  <CustomerOrdersList
+                    compact
+                    onAfterReorder={() => {
+                      setIsAuthModalOpen(false);
+                      window.dispatchEvent(new CustomEvent('agro:cart-unlocked'));
+                    }}
+                  />
                 </div>
               ) : (
                 <>

@@ -6,6 +6,7 @@ import {
   doc,
   onSnapshot,
   setDoc,
+  updateDoc,
   writeBatch,
 } from 'firebase/firestore';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
@@ -17,6 +18,13 @@ import {
   isFirebaseConfigured,
   isAuthorizedAdminEmail,
 } from '../services/firebase';
+import {
+  canAdminTransitionOrder,
+  sanitizeSafeUrl,
+  scrubSensitiveLocalStorage,
+  type CustomerOrderRecord,
+  type OrderStatus,
+} from '../utils/security';
 
 const LOCAL_STORAGE_KEY = 'agro_shield_products_v1';
 const LOCAL_PHONE_KEY = 'agro_shield_shop_phone_v1';
@@ -105,6 +113,12 @@ interface InventoryContextValue {
   uploadProductPhoto: (file: File, productId: string) => Promise<string>;
   seedInitialToFirestore: () => Promise<void>;
   resetLocalDefaults: () => void;
+  allOrders: CustomerOrderRecord[];
+  updateOrderStatusByAdmin: (
+    orderId: string,
+    nextStatus: OrderStatus,
+    adminNote?: string
+  ) => Promise<void>;
 }
 
 const InventoryContext = createContext<InventoryContextValue | null>(null);
@@ -149,14 +163,12 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     return sessionStorage.getItem(LOCAL_ADMIN_KEY) === 'true';
   });
   const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const [allOrders, setAllOrders] = useState<CustomerOrderRecord[]>([]);
 
-  // Open admin drawer automatically if URL contains ?admin=1
+  // Scrub legacy plaintext PII or inventory dumps from localStorage whenever running on live Firebase
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('admin') === '1') {
-        setIsAdminOpen(true);
-      }
+    if (isFirebaseConfigured) {
+      scrubSensitiveLocalStorage();
     }
   }, []);
 
@@ -168,6 +180,34 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     });
     return () => unsub();
   }, []);
+
+  const isAdmin = isFirebaseConfigured
+    ? Boolean(firebaseUser?.emailVerified && isAuthorizedAdminEmail(firebaseUser?.email))
+    : localAdminUnlocked;
+
+  // Real-time admin subscription to ALL customer orders (only active for verified admin)
+  useEffect(() => {
+    if (!isFirebaseConfigured || !db || !isAdmin) {
+      setAllOrders([]);
+      return;
+    }
+    const unsub = onSnapshot(
+      collection(db, 'orders'),
+      (snap) => {
+        const rows = snap.docs
+          .map((d) => ({
+            ...(d.data() as CustomerOrderRecord),
+            status: ((d.data() as Partial<CustomerOrderRecord>).status || 'pending_review') as OrderStatus,
+          }))
+          .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        setAllOrders(rows);
+      },
+      () => {
+        setAllOrders([]);
+      }
+    );
+    return () => unsub();
+  }, [isAdmin]);
 
   // Real-time Firestore listener when Firebase is configured
   useEffect(() => {
@@ -233,10 +273,6 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     }
   }, [products]);
 
-  const isAdmin = isFirebaseConfigured
-    ? isAuthorizedAdminEmail(firebaseUser?.email)
-    : localAdminUnlocked;
-
   const unlockLocalAdmin = () => {
     setLocalAdminUnlocked(true);
     sessionStorage.setItem(LOCAL_ADMIN_KEY, 'true');
@@ -250,7 +286,10 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   const saveProduct = async (product: AgroProduct) => {
     const cleanProduct: AgroProduct = {
       ...product,
-      imageUrl: product.imageUrl || PRODUCT_IMAGES[product.id] || '/images/products/imi-178.jpg',
+      imageUrl:
+        sanitizeSafeUrl(product.imageUrl) ||
+        PRODUCT_IMAGES[product.id] ||
+        '/images/products/imi-178.jpg',
     };
     if (isFirebaseConfigured && db) {
       await setDoc(doc(db, 'products', cleanProduct.id), cleanProduct);
@@ -316,8 +355,15 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   };
 
   const uploadProductPhoto = async (file: File, productId: string): Promise<string> => {
+    if (!file.type.startsWith('image/')) {
+      throw new Error('Only image files are permitted.');
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error('Image size must be 5 MB or less.');
+    }
     if (isFirebaseConfigured && storage) {
-      const storageRef = ref(storage, `products/${productId}-${Date.now()}-${file.name}`);
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const storageRef = ref(storage, `products/${productId}-${Date.now()}-${safeName}`);
       await uploadBytes(storageRef, file);
       return await getDownloadURL(storageRef);
     }
@@ -372,6 +418,39 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     setProducts(withDefaultImages(AGRO_PRODUCTS));
   };
 
+  const updateOrderStatusByAdmin = async (
+    orderId: string,
+    nextStatus: OrderStatus,
+    adminNote?: string
+  ) => {
+    if (!isAdmin) {
+      throw new Error('Unauthorized: Admin verification required.');
+    }
+    const existing = allOrders.find((o) => o.id === orderId);
+    if (existing && !canAdminTransitionOrder(existing.status, nextStatus)) {
+      throw new Error(`Invalid transition from ${existing.status} to ${nextStatus}.`);
+    }
+
+    const nowIso = new Date().toISOString();
+    const patch: Partial<CustomerOrderRecord> = {
+      status: nextStatus,
+      updatedAt: nowIso,
+    };
+    if (adminNote !== undefined) patch.adminNote = adminNote.trim();
+    if (nextStatus === 'approved') patch.approvedAt = nowIso;
+    if (nextStatus === 'shipped') patch.shippedAt = nowIso;
+    if (nextStatus === 'out_for_delivery') patch.outForDeliveryAt = nowIso;
+    if (nextStatus === 'delivered') patch.deliveredAt = nowIso;
+
+    if (isFirebaseConfigured && db) {
+      await updateDoc(doc(db, 'orders', orderId), patch);
+    } else {
+      setAllOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? { ...o, ...patch } : o))
+      );
+    }
+  };
+
   const activeProducts = filterActiveProducts(products);
 
   return (
@@ -400,6 +479,8 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         uploadProductPhoto,
         seedInitialToFirestore,
         resetLocalDefaults,
+        allOrders,
+        updateOrderStatusByAdmin,
       }}
     >
       {children}

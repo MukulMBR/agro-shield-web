@@ -16,6 +16,11 @@ import {
 } from '../components/SprayWeatherCard';
 import { checkTankCompatibility } from '../components/TankMixChecker';
 import { lookupProductBatch } from '../components/BatchVerifyCard';
+import {
+  canAdminTransitionOrder,
+  canCustomerUpdateOrder,
+  sanitizeSafeUrl,
+} from './security';
 import { isValidIndianMobile10, normalizeIndianMobile10 } from '../services/firebase';
 import {
   filterActiveProducts,
@@ -432,5 +437,34 @@ describe('Night Spray Hold Logic & Safe Claim Copy', () => {
 
     const missing = lookupProductBatch(AGRO_PRODUCTS, 'FAKE-999', '2026-12-10');
     expect(missing.status).toBe('not_found');
+  });
+});
+
+describe('Security Hardening, XSS Sanitization & Order Lifecycle Guards', () => {
+  it('blocks dangerous javascript: / data:text URLs while allowing safe https and image URLs', () => {
+    expect(sanitizeSafeUrl('javascript:alert(1)')).toBe('');
+    expect(sanitizeSafeUrl('data:text/html,<script>alert(1)</script>')).toBe('');
+    expect(sanitizeSafeUrl('//evil.example/hijack')).toBe('');
+    expect(sanitizeSafeUrl('https://maps.google.com/?q=14.47,78.82')).toBe(
+      'https://maps.google.com/?q=14.47,78.82'
+    );
+    expect(sanitizeSafeUrl('/images/products/imi-178.jpg')).toBe('/images/products/imi-178.jpg');
+  });
+
+  it('enforces strict dual-sided order state transitions and review eligibility', () => {
+    expect(canAdminTransitionOrder('pending_review', 'approved')).toBe(true);
+    expect(canAdminTransitionOrder('approved', 'shipped')).toBe(true);
+    expect(canAdminTransitionOrder('shipped', 'out_for_delivery')).toBe(true);
+    expect(canAdminTransitionOrder('out_for_delivery', 'delivered')).toBe(true);
+    expect(canAdminTransitionOrder('delivered', 'cancelled')).toBe(false);
+    expect(canAdminTransitionOrder('shipped', 'approved')).toBe(false);
+
+    expect(canCustomerUpdateOrder('pending_review', 'cancel')).toBe(true);
+    expect(canCustomerUpdateOrder('approved', 'cancel')).toBe(false);
+    expect(canCustomerUpdateOrder('shipped', 'confirm_delivery')).toBe(true);
+    expect(canCustomerUpdateOrder('out_for_delivery', 'confirm_delivery')).toBe(true);
+    expect(canCustomerUpdateOrder('pending_review', 'confirm_delivery')).toBe(false);
+    expect(canCustomerUpdateOrder('delivered', 'review')).toBe(true);
+    expect(canCustomerUpdateOrder('out_for_delivery', 'review')).toBe(false);
   });
 });

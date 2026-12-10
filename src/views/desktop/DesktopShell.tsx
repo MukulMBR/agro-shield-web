@@ -22,6 +22,7 @@ import { ProductCard } from '../../components/ProductCard';
 import { ScrollProgressBar } from '../../components/ScrollProgressBar';
 import { DosageCalculatorPanel } from '../../components/DosageCalculatorPanel';
 import { ShopLocationMap } from '../../components/ShopLocationMap';
+import { ReviewsSection } from '../../components/ReviewsSection';
 import { WhatsAppAdvisoryCard } from '../../components/WhatsAppAdvisoryCard';
 import { CropIcon } from '../../components/CropIcon';
 import { CustomerAccountButton } from '../../components/CustomerAccountButton';
@@ -413,6 +414,9 @@ export function DesktopShell({ reducedMotion }: DesktopShellProps) {
       <section id="advisory-section" className="scroll-mt-28 mx-auto max-w-7xl px-6 py-6">
         <WhatsAppAdvisoryCard />
       </section>
+
+      {/* Verified Farmer Reviews */}
+      <ReviewsSection />
 
       {/* Shop Location & Delivery Map */}
       <section id="map-section" className="scroll-mt-28 mx-auto max-w-7xl px-6 py-8">

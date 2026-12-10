@@ -15,7 +15,6 @@ import {
   Minus,
   PackageCheck,
   Plus,
-  RotateCcw,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
@@ -35,6 +34,8 @@ import { IndianFlagSvg } from './IndiaPhoneBadge';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { toWebpUrl } from '../data/imagePlaceholders';
 import type { PickedMapAddress } from './AddressMapPickerModal';
+import { CustomerOrdersList } from './CustomerOrdersList';
+import { OrderStatusBadge } from './OrderStatusTimeline';
 import { isValidIndianMobile10 } from '../services/firebase';
 
 const AddressMapPickerModal = lazy(() =>
@@ -49,9 +50,10 @@ export function CartDrawer() {
   const { t, i18n } = useTranslation();
   const isTe = i18n.language === 'te';
   const lang = isTe ? 'te' : 'en';
-  const { items, subtotalInr, addItem, updateQty, clearCart, recheckCart, isCartOpen, setIsCartOpen } = useCart();
+  const { items, subtotalInr, updateQty, clearCart, recheckCart, isCartOpen, setIsCartOpen } = useCart();
   const { customerUser, profile, isVerifiedCustomer, setIsAuthModalOpen, orders, recordOrder } = useCustomer();
   const { activeProducts, whatsappDigits, formattedPhone } = useInventory();
+  const [submittingOrder, setSubmittingOrder] = useState(false);
 
   const nameId = useId();
   const phoneId = useId();
@@ -203,47 +205,85 @@ export function CartDrawer() {
     houseNo.trim().length > 0 &&
     village.trim().length > 0;
 
-  const finalizeAndClearCart = () => {
-    const orderId = `AAS-${Date.now().toString().slice(-6)}`;
-    const snapshot: CustomerOrderRecord = {
-      id: orderId,
-      createdAt: new Date().toISOString(),
-      fulfillment,
-      farmerName: farmerName.trim() || profile?.name || 'Farmer',
-      farmerPhone: farmerPhone.trim() || profile?.phone || '',
-      village: village.trim(),
-      houseAddress: fulfillment === 'cod' ? fullHouseAddress : undefined,
-      pincode: fulfillment === 'cod' && pincode.trim() ? pincode.trim() : undefined,
-      addressTag: fulfillment === 'cod' ? addressTag : undefined,
-      mapPinUrl: fulfillment === 'cod' && mapPinUrl ? mapPinUrl : undefined,
-      paymentStatus:
-        fulfillment === 'pickup'
-          ? 'Store Counter Self-Pickup'
-          : 'Pay on Delivery (Online UPI skipped)',
-      subtotalInr,
-      deliveryFee,
-      totalPayable,
-      whatsappUrl,
-      items: items.map((line) => ({
-        productId: line.product.id,
-        nameEn: line.product.nameEn,
-        nameTe: line.product.nameTe,
-        sizeLabel: line.pack.sizeLabel,
-        quantity: line.quantity,
-        priceInr: line.pack.priceInr,
-      })),
-    };
+  const finalizeAndClearCart = async () => {
+    if (submittingOrder) return;
+    setSubmittingOrder(true);
+    try {
+      // Authoritatively re-price items from live store catalog to block client-side price tampering
+      const authoritativeItems = items.map((line) => {
+        const latestProd = activeProducts.find((p) => p.id === line.product.id) ?? line.product;
+        const latestPack =
+          latestProd.packs.find((pk) => pk.sizeLabel === line.pack.sizeLabel) ?? line.pack;
+        const safeQty = Math.min(100, Math.max(1, Math.round(line.quantity)));
+        return {
+          productId: latestProd.id,
+          nameEn: latestProd.nameEn,
+          nameTe: latestProd.nameTe,
+          sizeLabel: latestPack.sizeLabel,
+          quantity: safeQty,
+          priceInr: latestPack.priceInr,
+        };
+      });
 
-    void recordOrder(snapshot);
-    setConfirmedOrder(snapshot);
-    clearCart();
-    setStep('confirmed');
+      const authSubtotal = authoritativeItems.reduce(
+        (acc, it) => acc + it.priceInr * it.quantity,
+        0
+      );
+      const authDeliveryFee =
+        fulfillment === 'pickup' || authoritativeItems.length === 0
+          ? 0
+          : zone
+          ? authSubtotal >= zone.freeAboveInr
+            ? 0
+            : zone.feeInr
+          : 50;
+      const authTotal = authSubtotal + authDeliveryFee;
+
+      const orderId = `AAS-${Date.now().toString().slice(-6)}`;
+      const snapshot: CustomerOrderRecord = {
+        id: orderId,
+        userId: customerUser?.uid,
+        status: 'pending_review',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        fulfillment,
+        farmerName: farmerName.trim() || profile?.name || 'Farmer',
+        farmerPhone: farmerPhone.trim() || profile?.phone || '',
+        village: village.trim(),
+        houseAddress: fulfillment === 'cod' ? fullHouseAddress : undefined,
+        pincode: fulfillment === 'cod' && pincode.trim() ? pincode.trim() : undefined,
+        addressTag: fulfillment === 'cod' ? addressTag : undefined,
+        mapPinUrl: fulfillment === 'cod' && mapPinUrl ? mapPinUrl : undefined,
+        paymentStatus:
+          fulfillment === 'pickup'
+            ? 'Store Counter Self-Pickup'
+            : 'Pay on Delivery (Online UPI skipped)',
+        subtotalInr: authSubtotal,
+        deliveryFee: authDeliveryFee,
+        totalPayable: authTotal,
+        whatsappUrl,
+        items: authoritativeItems,
+      };
+
+      await recordOrder(snapshot);
+      setConfirmedOrder(snapshot);
+      clearCart();
+      setStep('confirmed');
+    } catch (err: unknown) {
+      setRecheckNotice(
+        err instanceof Error
+          ? err.message
+          : 'Could not submit order to server. Please check connection and retry.'
+      );
+    } finally {
+      setSubmittingOrder(false);
+    }
   };
 
-  const handlePickupConfirm = (e: React.MouseEvent<HTMLAnchorElement>) => {
+  const handlePickupConfirm = async (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
     const removed = recheckCart();
     if (removed > 0) {
-      e.preventDefault();
       setRecheckNotice(
         isTe
           ? 'గడువు ముగిసిన లేదా స్టాక్ లేని మందులు బ్యాగ్ నుండి తొలగించబడ్డాయి. దయచేసి మళ్లీ చూడండి.'
@@ -252,10 +292,12 @@ export function CartDrawer() {
       return;
     }
     setRecheckNotice('');
-    finalizeAndClearCart();
+    const waWindowUrl = whatsappUrl;
+    await finalizeAndClearCart();
+    window.open(waWindowUrl, '_blank', 'noopener,noreferrer');
   };
 
-  const handleConfirmSkippedPaymentOrder = () => {
+  const handleConfirmSkippedPaymentOrder = async () => {
     const removed = recheckCart();
     if (removed > 0) {
       setStep('cart');
@@ -267,7 +309,7 @@ export function CartDrawer() {
       return;
     }
     setRecheckNotice('');
-    finalizeAndClearCart();
+    await finalizeAndClearCart();
   };
 
   return (
@@ -384,89 +426,12 @@ export function CartDrawer() {
                   </button>
                 </div>
 
-                {orders.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-xs font-medium text-slate-600">
-                    {isTe
-                      ? 'ఇంకా ఎటువంటి ఆర్డర్లు లేవు. ఆర్డర్ చేసిన వెంటనే ఇక్కడ కనిపిస్తుంది.'
-                      : 'No orders placed yet. Your confirmed orders will appear right here.'}
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {orders.map((ord) => (
-                      <div
-                        key={ord.id}
-                        className="rounded-2xl border border-emerald-200 bg-[#F4F8F4] p-3.5 space-y-2 text-xs"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono-tech font-extrabold text-[#1B4332]">
-                            #{ord.id}
-                          </span>
-                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-900">
-                            {new Date(ord.createdAt).toLocaleDateString('en-IN', {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric',
-                            })}
-                          </span>
-                        </div>
-
-                        <div className="space-y-0.5 text-slate-700">
-                          {ord.items.map((it, idx) => (
-                            <div key={`${it.productId}-${idx}`} className="flex justify-between">
-                              <span className="truncate pr-2">
-                                {isTe ? it.nameTe : it.nameEn} ({it.sizeLabel}) × {it.quantity}
-                              </span>
-                              <span className="font-mono-tech font-bold shrink-0">
-                                ₹{it.priceInr * it.quantity}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="flex items-center justify-between border-t border-emerald-200/70 pt-2">
-                          <div>
-                            <div className="font-extrabold text-slate-900">
-                              {isTe ? 'మొత్తం' : 'Total'}: ₹{ord.totalPayable}
-                            </div>
-                            <div className="text-[11px] text-slate-600">
-                              {ord.fulfillment === 'pickup' ? t('cart.pickup') : t('cart.cod')}
-                              {ord.village ? ` • ${ord.village}` : ''}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                ord.items.forEach((it) => {
-                                  const prod = activeProducts.find((p) => p.id === it.productId);
-                                  const pk = prod?.packs.find((p) => p.sizeLabel === it.sizeLabel);
-                                  if (prod && pk) {
-                                    addItem(prod, pk, it.quantity);
-                                  }
-                                });
-                                setShowOrdersTab(false);
-                                setStep('cart');
-                              }}
-                              className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-[#1B4332] hover:bg-emerald-50 cursor-pointer"
-                            >
-                              <RotateCcw className="h-3 w-3" />
-                              <span>{isTe ? 'మళ్ళీ ఆర్డర్' : 'Reorder'}</span>
-                            </button>
-                            <a
-                              href={ord.whatsappUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 rounded-xl bg-[#16A34A] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#15803D]"
-                            >
-                              <MessageCircle className="h-3.5 w-3.5" />
-                              <span>WhatsApp</span>
-                            </a>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <CustomerOrdersList
+                  onAfterReorder={() => {
+                    setShowOrdersTab(false);
+                    setStep('cart');
+                  }}
+                />
               </div>
             ) : step === 'confirmed' && confirmedOrder ? (
               /* Animated Order Celebration View (rendered even after active cart is cleared!) */
@@ -479,9 +444,12 @@ export function CartDrawer() {
                 </div>
 
                 <div className="space-y-1">
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-extrabold text-emerald-900">
-                    <Sparkles className="h-3.5 w-3.5 text-[#EA580C]" />
-                    <span>#{confirmedOrder.id}</span>
+                  <div className="flex items-center justify-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-extrabold text-emerald-900">
+                      <Sparkles className="h-3.5 w-3.5 text-[#EA580C]" />
+                      <span>#{confirmedOrder.id}</span>
+                    </span>
+                    <OrderStatusBadge status={confirmedOrder.status} isTe={isTe} />
                   </div>
                   <h4 className="text-xl font-extrabold text-[#14261C]">
                     {t('checkout.orderConfirmedTitle')}
@@ -1069,11 +1037,16 @@ export function CartDrawer() {
               {step === 'payment' && (
                 <button
                   type="button"
-                  onClick={handleConfirmSkippedPaymentOrder}
-                  className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#16A34A] px-4 py-3 text-sm font-extrabold text-white shadow-md transition hover:bg-[#15803D] active:scale-[0.99] cursor-pointer"
+                  disabled={submittingOrder}
+                  onClick={() => void handleConfirmSkippedPaymentOrder()}
+                  className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#16A34A] px-4 py-3 text-sm font-extrabold text-white shadow-md transition hover:bg-[#15803D] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
                 >
-                  <CheckCircle2 className="h-5 w-5" />
-                  <span>{t('checkout.placeOrderBtn')}</span>
+                  {submittingOrder ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="h-5 w-5" />
+                  )}
+                  <span>{submittingOrder ? 'Confirming Order...' : t('checkout.placeOrderBtn')}</span>
                 </button>
               )}
 

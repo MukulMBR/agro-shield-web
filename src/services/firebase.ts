@@ -74,9 +74,9 @@ export async function loginAdminWithGoogle() {
   if (!auth) throw new Error('Firebase Auth is not configured.');
   const provider = new GoogleAuthProvider();
   const cred = await signInWithPopup(auth, provider);
-  if (!isAuthorizedAdminEmail(cred.user.email)) {
+  if (!cred.user.emailVerified || !isAuthorizedAdminEmail(cred.user.email)) {
     await signOut(auth);
-    throw new Error(`Access denied for ${cred.user.email}. Only the registered shop owner can edit.`);
+    throw new Error(`Access denied for ${cred.user.email || 'account'}. Only verified shop owner emails can edit.`);
   }
   return cred.user;
 }

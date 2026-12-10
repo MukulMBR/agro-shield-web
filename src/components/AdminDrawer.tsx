@@ -5,23 +5,30 @@ import {
   ArrowLeft,
   Calendar,
   CheckCircle2,
+  ClipboardList,
   Cloud,
   Edit3,
   Languages,
   Lock,
   LogOut,
+  MapPin,
+  MessageCircle,
   Plus,
   RefreshCw,
   RotateCcw,
   Search,
   ShieldCheck,
   Sparkles,
+  Star,
   Trash2,
+  Truck,
   Upload,
   X,
   XCircle,
 } from 'lucide-react';
 import { useInventory } from '../context/InventoryContext';
+import { OrderStatusBadge, OrderStatusTimeline } from './OrderStatusTimeline';
+import { sanitizeSafeUrl, type OrderStatus } from '../utils/security';
 import {
   PRODUCT_IMAGES,
   type AgroProduct,
@@ -118,6 +125,8 @@ export function AdminDrawer() {
     uploadProductPhoto,
     seedInitialToFirestore,
     resetLocalDefaults,
+    allOrders,
+    updateOrderStatusByAdmin,
   } = useInventory();
 
   const [email, setEmail] = useState(ADMIN_EMAIL || '');
@@ -146,7 +155,10 @@ export function AdminDrawer() {
   const [enSuggestions, setEnSuggestions] = useState<AgroSuggestionItem[]>([]);
   const [teSuggestions, setTeSuggestions] = useState<string[]>([]);
   const [adminSearch, setAdminSearch] = useState('');
-  const [adminView, setAdminView] = useState<'inventory' | 'expiry'>('inventory');
+  const [adminView, setAdminView] = useState<'inventory' | 'expiry' | 'orders'>('inventory');
+  const [orderFilter, setOrderFilter] = useState<'all' | 'pending' | 'active' | 'delivered'>('pending');
+  const [orderNotes, setOrderNotes] = useState<Record<string, string>>({});
+  const [orderBusyId, setOrderBusyId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   useLockBodyScroll(isAdminOpen);
   const todayIst = getIndiaTodayYmd();
@@ -1298,11 +1310,11 @@ export function AdminDrawer() {
               </form>
 
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex rounded-xl border border-slate-200 bg-[#F4F8F4] p-1">
+                <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-[#F4F8F4] p-1">
                   <button
                     type="button"
                     onClick={() => setAdminView('inventory')}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                       adminView === 'inventory'
                         ? 'bg-emerald-800 text-white shadow-2xs'
                         : 'text-slate-600 hover:text-slate-900'
@@ -1312,8 +1324,25 @@ export function AdminDrawer() {
                   </button>
                   <button
                     type="button"
+                    onClick={() => setAdminView('orders')}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                      adminView === 'orders'
+                        ? 'bg-emerald-800 text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <ClipboardList className="h-3.5 w-3.5" />
+                    <span>{isTe ? 'ఆర్డర్లు' : 'Orders'} ({allOrders.length})</span>
+                    {allOrders.filter((o) => o.status === 'pending_review').length > 0 && (
+                      <span className="rounded-full bg-[#EA580C] px-1.5 py-0.2 text-[10px] font-bold text-white">
+                        {allOrders.filter((o) => o.status === 'pending_review').length}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setAdminView('expiry')}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                       adminView === 'expiry'
                         ? 'bg-emerald-800 text-white shadow-2xs'
                         : 'text-slate-600 hover:text-slate-900'
@@ -1370,7 +1399,244 @@ export function AdminDrawer() {
                 </div>
               )}
 
-              {adminView === 'expiry' ? (
+              {adminView === 'orders' ? (
+                /* Customer Orders Management Console */
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { id: 'pending', label: `Pending Review (${allOrders.filter((o) => o.status === 'pending_review').length})` },
+                          {
+                            id: 'active',
+                            label: `Shipping / On Way (${allOrders.filter((o) => ['approved', 'shipped', 'out_for_delivery'].includes(o.status)).length})`,
+                          },
+                          { id: 'delivered', label: `Delivered (${allOrders.filter((o) => o.status === 'delivered').length})` },
+                          { id: 'all', label: `All (${allOrders.length})` },
+                        ] as const
+                      ).map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => setOrderFilter(f.id)}
+                          className={`rounded-xl border px-3 py-1.5 text-xs font-bold cursor-pointer transition ${
+                            orderFilter === f.id
+                              ? 'border-emerald-800 bg-emerald-800 text-white'
+                              : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-400'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {(() => {
+                    const filteredOrders = allOrders.filter((o) => {
+                      if (orderFilter === 'pending') return o.status === 'pending_review';
+                      if (orderFilter === 'active') {
+                        return ['approved', 'shipped', 'out_for_delivery'].includes(o.status);
+                      }
+                      if (orderFilter === 'delivered') return o.status === 'delivered';
+                      return true;
+                    });
+                    if (filteredOrders.length === 0) {
+                      return (
+                        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs font-medium text-slate-500">
+                          No orders in this filter right now. New customer orders appear here live automatically.
+                        </div>
+                      );
+                    }
+                    const runOrderTransition = async (id: string, next: OrderStatus) => {
+                      setOrderBusyId(id);
+                      try {
+                        await updateOrderStatusByAdmin(id, next, orderNotes[id]);
+                        setStatusMsg(`Order #${id} updated to ${next.replace(/_/g, ' ')}`);
+                        setTimeout(() => setStatusMsg(''), 2500);
+                      } catch (err: unknown) {
+                        setStatusMsg(err instanceof Error ? err.message : 'Order update failed.');
+                      } finally {
+                        setOrderBusyId(null);
+                      }
+                    };
+                    return (
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        {filteredOrders.map((ord) => {
+                          const safeMapUrl = sanitizeSafeUrl(ord.mapPinUrl);
+                          const safeWaUrl = sanitizeSafeUrl(ord.whatsappUrl);
+                          const isBusyOrd = orderBusyId === ord.id;
+                          return (
+                            <div
+                              key={ord.id}
+                              className="rounded-2xl border border-emerald-200 bg-white p-4 shadow-xs space-y-3 text-xs"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                  <span className="font-mono-tech text-sm font-extrabold text-[#1B4332]">
+                                    #{ord.id}
+                                  </span>
+                                  <span className="ml-2 text-[11px] text-slate-500">
+                                    {new Date(ord.createdAt).toLocaleString('en-IN', {
+                                      day: '2-digit',
+                                      month: 'short',
+                                      hour: '2-digit',
+                                      minute: '2-digit',
+                                    })}
+                                  </span>
+                                </div>
+                                <OrderStatusBadge status={ord.status} isTe={isTe} />
+                              </div>
+
+                              <OrderStatusTimeline status={ord.status} isTe={isTe} />
+
+                              <div className="rounded-xl bg-[#F4F8F4] p-3 space-y-1">
+                                <div className="font-extrabold text-slate-900">
+                                  {ord.farmerName} • +91 {ord.farmerPhone}
+                                </div>
+                                <div className="text-slate-700">
+                                  {ord.fulfillment === 'pickup' ? (
+                                    <span className="font-bold text-[#EA580C]">Counter Self-Pickup</span>
+                                  ) : (
+                                    <>
+                                      <span className="font-bold text-emerald-900">
+                                        [{ord.addressTag || 'Home'}]
+                                      </span>{' '}
+                                      {[ord.houseAddress, ord.village, ord.pincode].filter(Boolean).join(', ')}
+                                    </>
+                                  )}
+                                </div>
+                                {safeMapUrl && (
+                                  <a
+                                    href={safeMapUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 hover:underline"
+                                  >
+                                    <MapPin className="h-3 w-3 text-[#EA580C]" />
+                                    Open Customer Map Pin
+                                  </a>
+                                )}
+                              </div>
+
+                              <div className="space-y-1 border-t border-slate-100 pt-2">
+                                {ord.items.map((it, idx) => (
+                                  <div key={`${it.productId}-${idx}`} className="flex justify-between text-slate-700">
+                                    <span className="truncate pr-2">
+                                      {it.nameEn} ({it.sizeLabel}) × {it.quantity}
+                                    </span>
+                                    <span className="font-mono-tech font-bold shrink-0">
+                                      ₹{it.priceInr * it.quantity}
+                                    </span>
+                                  </div>
+                                ))}
+                                <div className="flex justify-between border-t border-slate-200 pt-1.5 text-sm font-extrabold text-slate-900">
+                                  <span>Total ({ord.paymentStatus})</span>
+                                  <span className="font-mono-tech text-emerald-800">₹{ord.totalPayable}</span>
+                                </div>
+                              </div>
+
+                              {ord.customerRating && (
+                                <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-2.5 space-y-1">
+                                  <div className="inline-flex items-center gap-1 font-bold text-amber-900">
+                                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+                                    <span>Customer Review: {ord.customerRating}/5</span>
+                                  </div>
+                                  {ord.customerReview && (
+                                    <p className="text-[11px] text-slate-700">“{ord.customerReview}”</p>
+                                  )}
+                                </div>
+                              )}
+
+                              {ord.status !== 'delivered' && ord.status !== 'cancelled' && (
+                                <div className="space-y-2 pt-1">
+                                  <input
+                                    id={`admin-note-${ord.id}`}
+                                    name={`adminNote_${ord.id}`}
+                                    aria-label="Dispatch / rider note"
+                                    type="text"
+                                    value={orderNotes[ord.id] ?? ord.adminNote ?? ''}
+                                    onChange={(e) =>
+                                      setOrderNotes((prev) => ({ ...prev, [ord.id]: e.target.value }))
+                                    }
+                                    placeholder="Optional dispatch note (e.g. Sent with bike rider)"
+                                    className="w-full min-h-[36px] rounded-lg border border-slate-200 bg-[#F9FBF9] px-2.5 text-xs text-slate-800"
+                                  />
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {ord.status === 'pending_review' && (
+                                      <button
+                                        type="button"
+                                        disabled={isBusyOrd}
+                                        onClick={() => void runOrderTransition(ord.id, 'approved')}
+                                        className="inline-flex items-center gap-1 rounded-lg bg-[#16A34A] px-3 py-1.5 font-extrabold text-white hover:bg-[#15803D] disabled:opacity-50 cursor-pointer"
+                                      >
+                                        <CheckCircle2 className="h-3.5 w-3.5" />
+                                        Approve Order
+                                      </button>
+                                    )}
+                                    {ord.status === 'approved' && (
+                                      <button
+                                        type="button"
+                                        disabled={isBusyOrd}
+                                        onClick={() => void runOrderTransition(ord.id, 'shipped')}
+                                        className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-3 py-1.5 font-extrabold text-white hover:bg-sky-700 disabled:opacity-50 cursor-pointer"
+                                      >
+                                        <Truck className="h-3.5 w-3.5" />
+                                        Mark Shipped
+                                      </button>
+                                    )}
+                                    {ord.status === 'shipped' && (
+                                      <button
+                                        type="button"
+                                        disabled={isBusyOrd}
+                                        onClick={() => void runOrderTransition(ord.id, 'out_for_delivery')}
+                                        className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 font-extrabold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
+                                      >
+                                        <Truck className="h-3.5 w-3.5" />
+                                        On the Way
+                                      </button>
+                                    )}
+                                    {ord.status === 'out_for_delivery' && (
+                                      <button
+                                        type="button"
+                                        disabled={isBusyOrd}
+                                        onClick={() => void runOrderTransition(ord.id, 'delivered')}
+                                        className="inline-flex items-center gap-1 rounded-lg bg-[#1B4332] px-3 py-1.5 font-extrabold text-white hover:bg-emerald-900 disabled:opacity-50 cursor-pointer"
+                                      >
+                                        <CheckCircle2 className="h-3.5 w-3.5" />
+                                        Mark Delivered
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      disabled={isBusyOrd}
+                                      onClick={() => void runOrderTransition(ord.id, 'cancelled')}
+                                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
+                                    >
+                                      <XCircle className="h-3.5 w-3.5" />
+                                      Cancel
+                                    </button>
+                                    {safeWaUrl && (
+                                      <a
+                                        href={safeWaUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="ml-auto inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 font-bold text-emerald-900 hover:bg-emerald-100"
+                                      >
+                                        <MessageCircle className="h-3.5 w-3.5" />
+                                        WhatsApp
+                                      </a>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
+                </div>
+              ) : adminView === 'expiry' ? (
                 <div className="space-y-4">
                   <div className="text-[11px] font-semibold text-slate-500">
                     India Time (IST): <span className="font-mono-tech font-bold text-slate-800">{todayIst}</span>
