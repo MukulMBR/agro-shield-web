@@ -21,6 +21,7 @@ import {
   canCustomerUpdateOrder,
   sanitizeSafeUrl,
 } from './security';
+import { analyzeLeafPixels } from './leafAnalyzer';
 import { isValidIndianMobile10, normalizeIndianMobile10 } from '../services/firebase';
 import {
   filterActiveProducts,
@@ -466,5 +467,27 @@ describe('Security Hardening, XSS Sanitization & Order Lifecycle Guards', () => 
     expect(canCustomerUpdateOrder('pending_review', 'confirm_delivery')).toBe(false);
     expect(canCustomerUpdateOrder('delivered', 'review')).toBe(true);
     expect(canCustomerUpdateOrder('out_for_delivery', 'review')).toBe(false);
+  });
+
+  it('detects leaf spots, chlorosis yellowing, and healthy foliage offline via pixel ratios', () => {
+    const spotPixels = [
+      90, 60, 40, 255,
+      80, 50, 35, 255,
+      40, 140, 45, 255,
+    ];
+    expect(analyzeLeafPixels(spotPixels).suggestedSymptom).toBe('spots');
+
+    const yellowPixels = [
+      200, 185, 45, 255,
+      210, 195, 50, 255,
+      45, 145, 45, 255,
+    ];
+    expect(analyzeLeafPixels(yellowPixels).suggestedSymptom).toBe('drop');
+
+    const healthyPixels = [
+      30, 145, 40, 255,
+      35, 160, 45, 255,
+    ];
+    expect(analyzeLeafPixels(healthyPixels).suggestedSymptom).toBe('curl');
   });
 });

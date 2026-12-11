@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calculator, CheckCircle2, Plus, ShieldAlert, ShoppingBag, Volume2 } from 'lucide-react';
 import { type AgroProduct } from '../data/products';
@@ -42,11 +42,33 @@ export function DosageCalculatorPanel({
   const [value, setValue] = useState<number>(2);
   const [tankSize, setTankSize] = useState<number>(16);
   const [addedFeedback, setAddedFeedback] = useState(false);
+  const [tankAnimFill, setTankAnimFill] = useState(0);
 
   const calc = useMemo(
     () => (product ? calculateSprayDosage(product, mode, value, tankSize) : null),
     [product, mode, value, tankSize]
   );
+
+  // Target percentage visibly fills based on tank capacity & total chemical demand so every tap animates smoothly
+  const targetTankFill = useMemo(() => {
+    if (!calc || !product) return 30;
+    const basePct =
+      tankSize >= 200
+        ? 92
+        : tankSize >= 20
+        ? 76
+        : tankSize >= 16
+        ? 64
+        : 54;
+    const doseBoost = Math.min(18, Math.round((value / (mode === 'acres' ? 5 : 20)) * 18));
+    return Math.min(94, Math.max(36, Math.round(basePct * 0.8 + doseBoost)));
+  }, [calc, product, tankSize, value, mode]);
+
+  useEffect(() => {
+    setTankAnimFill(14);
+    const timer = window.setTimeout(() => setTankAnimFill(targetTankFill), 45);
+    return () => window.clearTimeout(timer);
+  }, [targetTankFill, activeId, mode, value, tankSize]);
 
   if (!product || !calc) return null;
 
@@ -234,17 +256,12 @@ export function DosageCalculatorPanel({
                     fill="none"
                   />
                 </svg>
-                <div className="relative h-12 w-7 overflow-hidden rounded-lg border border-emerald-700/30 bg-emerald-50">
+                <div className="relative h-14 w-8 overflow-hidden rounded-lg border-2 border-emerald-700/40 bg-emerald-50 shadow-inner">
                   <div
-                    className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-emerald-600 to-teal-400 transition-all duration-500 ease-out"
-                    style={{
-                      height: `${Math.min(
-                        92,
-                        Math.max(18, Math.round((calc.dosePerTank / Math.max(25, tankSize * 2.5)) * 100))
-                      )}%`,
-                    }}
+                    className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-emerald-700 via-emerald-500 to-teal-300 transition-[height] duration-700 ease-out"
+                    style={{ height: `${tankAnimFill}%` }}
                   >
-                    <div className="h-1 w-full bg-white/50" />
+                    <div className="h-1.5 w-full bg-white/60 animate-pulse" />
                   </div>
                 </div>
               </div>

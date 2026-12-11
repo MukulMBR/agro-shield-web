@@ -1,12 +1,13 @@
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Camera, Check, MessageCircle, Plus, Sparkles } from 'lucide-react';
+import { Camera, Check, Loader2, MessageCircle, Plus, ScanSearch, Sparkles, X } from 'lucide-react';
 import { CROP_PROFILES } from '../data/crops';
 import type { ProductCategory } from '../data/products';
 import { useCart } from '../context/CartContext';
 import { useInventory } from '../context/InventoryContext';
 import { buildWhatsAppAdvisoryUrl } from '../utils/agroCalc';
 import { isPackInStock } from '../utils/batchExpiry';
+import { analyzeLeafImageFile, type LeafScanResult } from '../utils/leafAnalyzer';
 import { CropIcon } from './CropIcon';
 import { SmartDropdown } from './SmartDropdown';
 
@@ -26,11 +27,42 @@ export function WhatsAppAdvisoryCard() {
   const cropSelectId = useId();
   const symptomSelectId = useId();
   const acresInputId = useId();
+  const cameraInputId = useId();
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
 
   const [cropId, setCropId] = useState(CROP_PROFILES[0].id);
   const [symptomKey, setSymptomKey] = useState<'curl' | 'spots' | 'borer' | 'drop' | 'weeds'>('curl');
   const [acres, setAcres] = useState('2');
   const [addedId, setAddedId] = useState<string | null>(null);
+  const [scanPreview, setScanPreview] = useState<string | null>(null);
+  const [scanResult, setScanResult] = useState<LeafScanResult | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [scanError, setScanError] = useState('');
+
+  useEffect(() => {
+    return () => {
+      if (scanPreview) URL.revokeObjectURL(scanPreview);
+    };
+  }, [scanPreview]);
+
+  const handleLeafPhotoPicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setScanError('');
+    setScanning(true);
+    try {
+      const { previewUrl, result } = await analyzeLeafImageFile(file);
+      if (scanPreview) URL.revokeObjectURL(scanPreview);
+      setScanPreview(previewUrl);
+      setScanResult(result);
+      setSymptomKey(result.suggestedSymptom);
+    } catch (err) {
+      setScanError(err instanceof Error ? err.message : 'Failed to analyze leaf photo.');
+    } finally {
+      setScanning(false);
+    }
+  };
 
   const selectedCrop = CROP_PROFILES.find((c) => c.id === cropId) || CROP_PROFILES[0];
 
@@ -127,6 +159,91 @@ export function WhatsAppAdvisoryCard() {
             className="w-full min-h-[46px] rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none"
           />
         </div>
+      </div>
+
+      {/* Camera AI Leaf Visual Pre-Check (100% Free & Offline) */}
+      <div className="mt-4 rounded-2xl border border-emerald-200 bg-white p-3.5 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1B4332]">
+              <ScanSearch className="h-4 w-4 text-[#EA580C]" />
+              <span>
+                {isTe
+                  ? 'కెమెరా ఆకు స్కాన్ (AI ప్రి-చెక్ • బీటా)'
+                  : 'Camera Leaf Visual Scanner (Free Beta Guide)'}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-600 mt-0.5">
+              {isTe
+                ? 'ఆకు ఫోటో తీయండి — మచ్చలు/పసుపు రంగును గుర్తించి సూచన చూపిస్తుంది.'
+                : 'Snap or upload a leaf photo to detect spots or yellowing & pre-match store sprays.'}
+            </p>
+          </div>
+
+          <input
+            ref={cameraInputRef}
+            id={cameraInputId}
+            name="leafCameraUpload"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={handleLeafPhotoPicked}
+            className="hidden"
+          />
+          <button
+            type="button"
+            disabled={scanning}
+            onClick={() => cameraInputRef.current?.click()}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-emerald-50 border border-emerald-300 px-3.5 py-2 text-xs font-extrabold text-[#1B4332] hover:bg-emerald-100 cursor-pointer disabled:opacity-60"
+          >
+            {scanning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4 text-[#EA580C]" />}
+            <span>
+              {scanning
+                ? isTe
+                  ? 'స్కాన్ చేస్తోంది...'
+                  : 'Scanning...'
+                : isTe
+                  ? 'ఆకు ఫోటో తీయండి'
+                  : 'Scan Leaf Photo'}
+            </span>
+          </button>
+        </div>
+
+        {scanError && (
+          <p className="text-xs font-semibold text-rose-700">{scanError}</p>
+        )}
+
+        {scanPreview && scanResult && (
+          <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-[#F4F8F4] p-3 text-xs">
+            <img
+              src={scanPreview}
+              alt="Scanned crop leaf"
+              className="h-14 w-14 shrink-0 rounded-lg border border-emerald-300 object-cover"
+            />
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-extrabold text-[#1B4332]">
+                  {isTe ? 'ప్రాథమిక దృశ్య ఫలితం:' : 'Visual Pre-Check Result:'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (scanPreview) URL.revokeObjectURL(scanPreview);
+                    setScanPreview(null);
+                    setScanResult(null);
+                  }}
+                  aria-label="Clear leaf scan"
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-700 leading-relaxed">
+                {isTe ? scanResult.findingTe : scanResult.findingEn}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       {matchedSprays.length > 0 && (

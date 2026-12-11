@@ -104,6 +104,12 @@ export function CartDrawer() {
     }
   }, [village]);
 
+  useEffect(() => {
+    if (items.length === 0 && step !== 'confirmed') {
+      setStep('cart');
+    }
+  }, [items.length, step]);
+
   const handleClose = () => {
     setIsCartOpen(false);
     setShowOrdersTab(false);
@@ -238,8 +244,37 @@ export function CartDrawer() {
             : zone.feeInr
           : 50;
       const authTotal = authSubtotal + authDeliveryFee;
+      const authLines = items.map((line, i) => ({
+        product: activeProducts.find((p) => p.id === line.product.id) ?? line.product,
+        pack:
+          (activeProducts.find((p) => p.id === line.product.id) ?? line.product).packs.find(
+            (pk) => pk.sizeLabel === line.pack.sizeLabel
+          ) ?? line.pack,
+        quantity: authoritativeItems[i]?.quantity ?? line.quantity,
+      }));
+      const authWhatsappUrl = buildWhatsAppOrderUrl({
+        items: authLines,
+        fulfillment,
+        farmerName: farmerName.trim() || profile?.name || 'Farmer',
+        farmerPhone: farmerPhone.trim() || profile?.phone || '',
+        village: village.trim(),
+        houseAddress: fullHouseAddress,
+        pincode: pincode.trim(),
+        addressTag,
+        mapPinUrl: mapPinUrl || undefined,
+        paymentStatus:
+          fulfillment === 'pickup'
+            ? 'Pay at Store Counter'
+            : 'Pay on Delivery (Online UPI skipped for now)',
+        deliveryFee: authDeliveryFee,
+        lang,
+        shopWhatsappNumber: whatsappDigits,
+      });
 
-      const orderId = `AAS-${Date.now().toString().slice(-6)}`;
+      const orderId = `AAS-${Date.now().toString().slice(-6)}-${Math.random()
+        .toString(36)
+        .slice(2, 4)
+        .toUpperCase()}`;
       const snapshot: CustomerOrderRecord = {
         id: orderId,
         userId: customerUser?.uid,
@@ -261,7 +296,7 @@ export function CartDrawer() {
         subtotalInr: authSubtotal,
         deliveryFee: authDeliveryFee,
         totalPayable: authTotal,
-        whatsappUrl,
+        whatsappUrl: authWhatsappUrl,
         items: authoritativeItems,
       };
 
